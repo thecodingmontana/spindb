@@ -9,7 +9,7 @@ export default defineConfig({
   minify: false,
   target: "esnext",
   outDir: "dist",
-  noExternal: ["@repo/db", "@repo/shared"], // Bundle workspace packages
+  noExternal: ["@repo/db"],
   banner: {
     js: `import { createRequire } from 'module';const require = createRequire(import.meta.url);`,
   },
