@@ -3,7 +3,7 @@ import packageJSON from "../../package.json" with { type: "json" };
 import type { AppOpenAPI } from "@/types";
 
 export function configureOpenAPI(app: AppOpenAPI) {
-  app.doc("/open-api.json", {
+  app.doc("/api/v1/open-api.json", {
     openapi: "3.0.0",
     info: {
       version: packageJSON.version,
@@ -12,9 +12,9 @@ export function configureOpenAPI(app: AppOpenAPI) {
   });
 
   app.get(
-    "/docs",
+    "/api/v1/docs",
     Scalar({
-      url: "/open-api.json",
+      url: "/api/v1/open-api.json",
       theme: "deepSpace",
       pageTitle: "SpinDB API Reference",
     }),

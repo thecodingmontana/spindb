@@ -23,9 +23,9 @@
     "@repo/db": "workspace:*",
     "@scalar/hono-api-reference": "^0.9.25",
     "@t3-oss/env-core": "^0.13.8",
-    "bullmq": "^5.64.1",
+    "bullmq": "^5.65.0",
     "dockerode": "^4.0.9",
-    "hono": "^4.10.6",
+    "hono": "^4.10.7",
     "hono-pino": "^0.10.3",
     "ioredis": "^5.8.2",
     "mongodb": "^7.0.0",
@@ -41,7 +41,7 @@
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@types/dockerode": "^3.3.47",
-    "@types/node": "^20.11.17",
+    "@types/node": "^20.19.25",
     "@types/pg": "^8.15.6",
     "chalk": "^5.6.2",
     "concurrently": "^9.2.1",
@@ -49,7 +49,7 @@
     "dotenv": "^17.2.3",
     "tsc-alias": "^1.8.16",
     "tsup": "^8.5.1",
-    "tsx": "^4.7.1",
-    "typescript": "^5.8.3"
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
   }
 }

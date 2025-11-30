@@ -3,20 +3,12 @@ import databaseRouter from "./routes/databases/index.routes";
 import { configureOpenAPI } from "./lib/configure-open-api";
 
 const app = createApp();
+const apiV1 = createApp();
 
-const routes = [
-  {
-    path: "/databases",
-    router: databaseRouter,
-  },
-];
+apiV1.route("/databases", databaseRouter);
+
+app.route("/api/v1", apiV1);
 
 configureOpenAPI(app);
-
-for (const router of routes) {
-  app.route(`${router.path}`, router.router);
-}
-
-app.route("/api/v1", app);
 
 export default app;

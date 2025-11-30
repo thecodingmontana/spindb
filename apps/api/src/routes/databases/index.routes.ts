@@ -31,7 +31,7 @@ const routes = [
 ];
 
 for (const route of routes) {
-  databaseRouter.route(`/database${route.path}`, route.router);
+  databaseRouter.route(`${route.path}`, route.router);
 }
 
 export default databaseRouter;
