@@ -19,6 +19,13 @@ export const env = createEnv({
       "trace",
       "silent",
     ]),
+    REDIS_HOST: z.string(),
+    REDIS_PORT: z.coerce.number(),
+    REDIS_PASSWORD: z.string(),
+    MINIO_ENDPOINT: z.string(),
+    MINIO_BUCKET: z.string(),
+    MINIO_ACCESS_KEY: z.string(),
+    MINIO_SECRET_KEY: z.string(),
   },
   runtimeEnv: process.env,
 });

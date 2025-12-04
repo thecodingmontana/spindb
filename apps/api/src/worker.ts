@@ -5,6 +5,7 @@ import Dockerode from "dockerode";
 import { faker } from "@faker-js/faker";
 import { findAvailablePort } from "./lib/utils";
 import Redis from "ioredis";
+import { env } from "./env";
 
 const docker = new Dockerode();
 
@@ -154,9 +155,10 @@ const worker = new Worker(
   },
   {
     connection: new Redis({
-      host: "localhost",
-      port: parseInt("6379"),
+      host: env.REDIS_HOST,
+      port: env.REDIS_PORT,
       maxRetriesPerRequest: null,
+      password: env.REDIS_PASSWORD,
     }),
     concurrency: 3, // Process 3 jobs at a time
   },
