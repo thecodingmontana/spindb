@@ -1,5 +1,3 @@
-import { SubscriptionPlanEnum } from "@repo/db/schema/enums";
-
 export type UserId = string;
 
 export interface SessionFlags {
@@ -54,8 +52,12 @@ export type GoogleUser = {
   locale: string;
 };
 
-export interface PricingPlan {
-  name: SubscriptionPlanEnum;
-  monthlyPrice: number;
-  description: string;
-}
+export type GithubUser = {
+  id: string;
+  login: string;
+  avatar_url: string;
+  email: string;
+  email_verified: boolean;
+  name: string;
+  location: string;
+};

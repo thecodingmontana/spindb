@@ -250,17 +250,6 @@ export async function invalidateSession(sessionId: string): Promise<void> {
   await db.delete(tables.session).where(eq(tables.session.id, sessionId));
 }
 
-export async function invalidateCustomerSession(
-  sessionId: string,
-): Promise<void> {
-  console.log("[invalidateCustomerSession] Invalidating customer session", {
-    sessionId,
-  });
-  await db
-    .delete(tables.customer_session)
-    .where(eq(tables.customer_session.id, sessionId));
-}
-
 export async function invalidateUserSessions(userId: string): Promise<void> {
   console.log("[invalidateUserSessions] Invalidating all sessions for user", {
     userId,
