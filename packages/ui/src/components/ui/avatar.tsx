@@ -1,7 +1,26 @@
-import * as React from "react";
-import * as AvatarPrimitive from "@radix-ui/react-avatar";
+"use client";
 
+import * as React from "react";
 import { cn } from "@repo/ui/lib/utils";
+import { cva, VariantProps } from "class-variance-authority";
+import { Avatar as AvatarPrimitive } from "radix-ui";
+
+const avatarStatusVariants = cva(
+  "flex items-center rounded-full size-2 border-2 border-background",
+  {
+    variants: {
+      variant: {
+        online: "bg-green-600",
+        offline: "bg-zinc-400 dark:bg-zinc-500",
+        busy: "bg-yellow-600",
+        away: "bg-blue-600",
+      },
+    },
+    defaultVariants: {
+      variant: "online",
+    },
+  },
+);
 
 function Avatar({
   className,
@@ -10,10 +29,7 @@ function Avatar({
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
-      className={cn(
-        "relative flex size-8 shrink-0 overflow-hidden rounded-full",
-        className,
-      )}
+      className={cn("relative flex size-10 shrink-0", className)}
       {...props}
     />
   );
@@ -24,11 +40,13 @@ function AvatarImage({
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
   return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
-      className={cn("aspect-square size-full", className)}
-      {...props}
-    />
+    <div className={cn("relative overflow-hidden rounded-full", className)}>
+      <AvatarPrimitive.Image
+        data-slot="avatar-image"
+        className={cn("aspect-square h-full w-full")}
+        {...props}
+      />
+    </div>
   );
 }
 
@@ -40,7 +58,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "bg-muted flex size-full items-center justify-center rounded-full",
+        "border-border bg-accent text-accent-foreground flex h-full w-full items-center justify-center rounded-full border text-xs",
         className,
       )}
       {...props}
@@ -48,4 +66,42 @@ function AvatarFallback({
   );
 }
 
-export { Avatar, AvatarImage, AvatarFallback };
+function AvatarIndicator({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="avatar-indicator"
+      className={cn(
+        "absolute flex size-6 items-center justify-center",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function AvatarStatus({
+  className,
+  variant,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> &
+  VariantProps<typeof avatarStatusVariants>) {
+  return (
+    <div
+      data-slot="avatar-status"
+      className={cn(avatarStatusVariants({ variant }), className)}
+      {...props}
+    />
+  );
+}
+
+export {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  AvatarIndicator,
+  AvatarStatus,
+  avatarStatusVariants,
+};
