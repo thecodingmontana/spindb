@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 
 import "@repo/ui/globals.css";
+import Providers from "@/providers/root";
 
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -24,7 +25,7 @@ export default function RootLayout({
         className={`${bricolageGrotesque.variable} antialiased`}
         style={{ fontFamily: "var(--font-bricolage)" }}
       >
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

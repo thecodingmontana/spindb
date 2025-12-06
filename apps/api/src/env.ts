@@ -10,6 +10,9 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
     RESEND_API_KEY: z.string(),
+    UPSTASH_URL: z.url(),
+    UPSTASH_TOKEN: z.string(),
+    COOKIE_DOMAIN: z.string().optional(),
     LOG_LEVEL: z.enum([
       "fatal",
       "error",

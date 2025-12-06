@@ -6,8 +6,6 @@ import { generateNanoId } from "@repo/db/schema/utils";
 import path from "path";
 
 export function pino_logger() {
-  console.log("Pino Logger initialized with level:", env.LOG_LEVEL);
-
   const productionConfig = {
     level: env.LOG_LEVEL || "info",
     formatters: {

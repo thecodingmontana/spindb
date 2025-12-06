@@ -14,7 +14,13 @@
   "dependencies": {
     "@radix-ui/react-label": "^2.1.8",
     "@repo/ui": "workspace:*",
+    "@repo/shared": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.8",
+    "@tanstack/react-query": "^5.90.12",
+    "@tanstack/react-query-devtools": "^5.91.1",
+    "@tanstack/react-store": "^0.8.0",
+    "@tanstack/react-table": "^8.21.3",
+    "axios": "^1.13.2",
     "lucide-react": "^0.554.0",
     "motion": "^12.23.24",
     "next": "^16.0.5",
