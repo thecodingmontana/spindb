@@ -1,27 +1,21 @@
 import { createRouter } from "@/lib/create-app";
+import { authMiddleware, requireAuth } from "@/middlewares/auth";
 import allRouter from "./all.routes";
 import infoRouter from "./info.routes";
 import workspaceCreateRouter from "./create.routes";
+import uploadRouter from "./image/upload.routes";
 
 const workspaceRouter = createRouter();
 
-const routes = [
-  {
-    path: "/all",
-    router: allRouter,
-  },
-  {
-    path: "/info",
-    router: infoRouter,
-  },
-  {
-    path: "/create",
-    router: workspaceCreateRouter,
-  },
-];
+// Apply auth middleware to populate user/session from cookies
+workspaceRouter.use("*", authMiddleware);
 
-for (const route of routes) {
-  workspaceRouter.route(`${route.path}`, route.router);
-}
+// Require authentication for all workspace routes
+workspaceRouter.use("*", requireAuth);
+
+workspaceRouter.route(`/:userId/all`, allRouter);
+workspaceRouter.route("/create", workspaceCreateRouter);
+workspaceRouter.route("/:workspaceId/info", infoRouter);
+workspaceRouter.route("/images/upload", uploadRouter);
 
 export default workspaceRouter;

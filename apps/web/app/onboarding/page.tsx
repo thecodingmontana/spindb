@@ -1,7 +1,6 @@
 import { getServerSession } from "@/lib/auth";
 import { getWorkspacesServerQuery } from "@/lib/queries/workspaces";
 import { UserRole } from "@repo/db/schema/enums";
-import { ThemeToggle } from "@repo/ui/components/common/theme-toggle";
 import {
   dehydrate,
   HydrationBoundary,
@@ -11,6 +10,8 @@ import { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import BackgroundPattern from "@repo/ui/svgs/background-pattern";
+import OnboardingWrapper from "@/components/onboarding/onboarding-wrapper";
 
 const getSessionData = cache(async () => {
   const cookieStore = await cookies();
@@ -66,9 +67,9 @@ export default async function OnboardingPage() {
     redirect("/auth/signin");
   }
 
-  const { queryClient, workspaces } = data;
+  const { queryClient, workspaces, user } = data;
 
-  if (!workspaces || !queryClient) {
+  if (!workspaces || !queryClient || !user) {
     redirect("/auth/signin");
   }
 
@@ -77,16 +78,18 @@ export default async function OnboardingPage() {
     const targetWorkspace = ownedWorkspace ?? workspaces[0];
 
     if (targetWorkspace) {
-      redirect(`/stores/${targetWorkspace.id}/dashboard`);
+      redirect(`/workspaces/${targetWorkspace.id}/dashboard`);
     }
   }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <main className="relative">
-        <ThemeToggle className="absolute right-3 top-3 rounded-full" />
-        <div>Hello</div>
-      </main>
+      <div className="relative flex h-screen w-full flex-col overflow-hidden">
+        <div className="absolute inset-0 z-0 dark:hidden">
+          <BackgroundPattern className="size-full" />
+        </div>
+        <OnboardingWrapper user={user} />
+      </div>
     </HydrationBoundary>
   );
 }

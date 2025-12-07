@@ -52,17 +52,7 @@ router.openapi(
   async (c) => {
     try {
       const { name, image_url } = c.req.valid("json");
-      const user = c.get("user");
-
-      if (!user) {
-        return c.json(
-          {
-            error:
-              "You don't have permission to access this account. Please sign in with the correct account.",
-          },
-          HttpStatusCodes.UNAUTHORIZED,
-        );
-      }
+      const user = c.get("user")!; // Non-null assertion safe - requireAuth middleware guarantees user exists
 
       const workspace = await createWorkspace({
         name,

@@ -1,7 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { serveEmojiFavicon } from "stoker/middlewares";
 import { env } from "@/env";
-import { pino_logger } from "@/middlewares/pino-logger";
+// import { pino_logger } from "@/middlewares/pino-logger";
 import { logger } from "hono/logger";
 import type { AppBindings } from "@/types";
 import { cors } from "hono/cors";
@@ -27,7 +27,7 @@ export default function createApp() {
   const app = createRouter();
 
   app.use(serveEmojiFavicon("🐼"));
-  app.use(pino_logger());
+  // app.use(pino_logger());
   app.use(logger());
 
   // CORS configuration
