@@ -1,4 +1,5 @@
 import { createRouter } from "@/lib/create-app";
+import { authMiddleware } from "@/middlewares/auth";
 import signinRouter from "./signin/index.route";
 import signoutRouter from "./signout.route";
 import signupRouter from "./signup/index.route";
@@ -7,6 +8,9 @@ import resendVerificationCodeRouter from "./resend-verification-code.route";
 import oauthRouter from "./oauth/index.route";
 
 export const authRouter = createRouter();
+
+// Apply auth middleware to populate user/session from cookies
+authRouter.use("*", authMiddleware);
 
 const routes = [
   { path: "/signin", router: signinRouter },
