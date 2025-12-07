@@ -10,6 +10,13 @@ export const successResponseSchema = z.object({
   message: z.string(),
 });
 
+export const WorkspaceSchema = createSelectSchema(tables.workspace);
+
+export const createWorkspaceResponseSchema = z.object({
+  message: z.string(),
+  data: WorkspaceSchema,
+});
+
 export const UserSchema = createSelectSchema(tables.user);
 
 export const UserSchemaWithNoPassword = z.object({

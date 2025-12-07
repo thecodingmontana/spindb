@@ -180,6 +180,9 @@ importers:
       '@radix-ui/react-label':
         specifier: ^2.1.8
         version: 2.1.8(@types/react-dom@19.2.3(@types/react@19.2.7))(@types/react@19.2.7)(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
+      '@repo/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared

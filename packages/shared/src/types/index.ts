@@ -1,3 +1,5 @@
+import { UserRole } from "@repo/db/schema/enums";
+
 export type UserId = string;
 
 export interface SessionFlags {
@@ -61,3 +63,14 @@ export type GithubUser = {
   name: string;
   location: string;
 };
+
+export interface WorkspaceWithRole {
+  id: string;
+  name: string;
+  created_at: Date;
+  updated_at: Date | null;
+  image_url: string;
+  invite_code: string;
+  user_id: string;
+  role: UserRole;
+}
