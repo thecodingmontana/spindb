@@ -1,5 +1,8 @@
 import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
+
 export default function CTA() {
+  const router = useRouter();
   return (
     <section className="pt-10 pb-20 px-6 text-center">
       <div className="max-w-4xl mx-auto">
@@ -30,7 +33,8 @@ export default function CTA() {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-10 py-5 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-lg transition-all text-white shadow-lg shadow-emerald-600/25"
+            className="px-10 py-5 bg-emerald-600 cursor-pointer hover:bg-emerald-500 rounded-xl font-bold text-lg transition-all text-white shadow-lg shadow-emerald-600/25"
+            onClick={() => router.push("/auth/signup")}
           >
             Get Started Free
           </motion.button>

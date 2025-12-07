@@ -1,7 +1,9 @@
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
+import { useRouter } from "next/navigation";
 
 export default function Hero() {
+  const router = useRouter();
   return (
     <section className="relative pt-32 pb-20 px-6 overflow-hidden">
       <motion.div
@@ -99,7 +101,8 @@ export default function Hero() {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-semibold text-white flex items-center justify-center gap-3 group transition-all shadow-lg shadow-violet-600/50 cursor-pointer"
+            className="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-semibold text-white flex items-center justify-center gap-3 group transition-all shadow-lg cursor-pointer"
+            onClick={() => router.push("/auth/signup")}
           >
             Get Started For Free
             <motion.div

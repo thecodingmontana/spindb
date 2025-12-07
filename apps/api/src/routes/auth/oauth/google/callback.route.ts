@@ -21,7 +21,7 @@ const router = createRouter();
 
 const FRONTEND_URL =
   env.NODE_ENV === "production"
-    ? "https://app.goodsncart.com"
+    ? "https://spindb.thecodingmontana.com"
     : "http://localhost:3000";
 
 router.openapi(
@@ -107,7 +107,7 @@ router.openapi(
         await setSession(c, newUser.id, metadata);
       }
 
-      return c.redirect(`${FRONTEND_URL}/my-stores`);
+      return c.redirect(`${FRONTEND_URL}/onboarding`);
     } catch (error) {
       console.error("Google auth error:", error);
 
