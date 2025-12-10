@@ -1,20 +1,49 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// src/worker.ts
+
 import { Worker } from "bullmq";
 import Dockerode from "dockerode";
+import crypto from "crypto";
 import { faker } from "@faker-js/faker";
 import { findAvailablePort } from "./lib/utils";
 import Redis from "ioredis";
 import { env } from "./env";
+import { eq } from "drizzle-orm";
+import { generateAllConnectionStrings } from "./lib/connection-strings";
+import { db, tables } from "./database/db";
+import { DATABASE_STATUS } from "./database/schema";
+
+// Generate a cryptographically secure password (URL-safe, no special characters)
+function generateSecurePassword(length: number = 32): string {
+  // Only alphanumeric characters to avoid URL encoding issues in connection strings
+  const charset =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const randomBytes = crypto.randomBytes(length);
+  let password = "";
+
+  for (let i = 0; i < length; i++) {
+    password += charset[randomBytes[i] % charset.length];
+  }
+
+  // Ensure password has at least one of each required character type
+  const hasLower = /[a-z]/.test(password);
+  const hasUpper = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+
+  // If missing any character type, regenerate (rare case)
+  if (!hasLower || !hasUpper || !hasNumber) {
+    return generateSecurePassword(length);
+  }
+
+  return password;
+}
 
 const docker = new Dockerode();
 
 const worker = new Worker(
   "database-creation",
   async (job) => {
-    const { type, version = "latest", config = {} } = job.data;
+    const { type, version = "latest", config = {}, databaseId } = job.data;
 
-    // Update progress
     await job.updateProgress(10);
 
     const userDbName = config.database?.trim();
@@ -25,7 +54,6 @@ const worker = new Worker(
 
     const image = `${type}:${version}`;
 
-    // Check if image exists
     await job.updateProgress(20);
     const images = await docker.listImages();
     const imageExists = images.some((img) => img.RepoTags?.includes(image));
@@ -48,7 +76,6 @@ const worker = new Worker(
 
     await job.updateProgress(60);
 
-    // Create container (your existing logic)
     const defaultPorts: Record<string, number> = {
       mysql: 3306,
       postgres: 5432,
@@ -74,11 +101,10 @@ const worker = new Worker(
       Env: [],
     };
 
-    // Database-specific config (your existing switch statement)
     switch (type) {
       case "mysql":
         defaultUser = "root";
-        defaultPassword = config.password || "root";
+        defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`MYSQL_ROOT_PASSWORD=${defaultPassword}`);
         if (dbName) createOptions.Env.push(`MYSQL_DATABASE=${dbName}`);
         if (config.user) createOptions.Env.push(`MYSQL_USER=${config.user}`);
@@ -88,7 +114,7 @@ const worker = new Worker(
 
       case "postgres":
         defaultUser = config.user || "postgres";
-        defaultPassword = config.password || "postgres";
+        defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`POSTGRES_USER=${defaultUser}`);
         createOptions.Env.push(`POSTGRES_PASSWORD=${defaultPassword}`);
         if (dbName) createOptions.Env.push(`POSTGRES_DB=${dbName}`);
@@ -96,15 +122,15 @@ const worker = new Worker(
 
       case "mongo":
         defaultUser = config.user || "root";
-        defaultPassword = config.password || "example";
+        defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`MONGO_INITDB_ROOT_USERNAME=${defaultUser}`);
         createOptions.Env.push(`MONGO_INITDB_ROOT_PASSWORD=${defaultPassword}`);
         break;
 
       case "redis":
-        defaultPassword = config.password || "";
-        if (defaultPassword)
-          createOptions.Env.push(`REDIS_PASSWORD=${defaultPassword}`);
+        // Redis also gets a secure password by default for security
+        defaultPassword = config.password || generateSecurePassword();
+        createOptions.Env.push(`REDIS_PASSWORD=${defaultPassword}`);
         break;
 
       default:
@@ -117,29 +143,38 @@ const worker = new Worker(
     const container = await docker.createContainer(createOptions);
     await container.start();
 
+    await job.updateProgress(90);
+
+    // Generate both local and remote connection strings
+    const connectionConfig = {
+      type,
+      user: defaultUser,
+      password: defaultPassword,
+      port: hostPort,
+      databaseName: type === "redis" ? undefined : dbName || undefined,
+    };
+
+    const connectionStrings = generateAllConnectionStrings(connectionConfig);
+
+    // Update database record
+    if (databaseId) {
+      await db
+        .update(tables.database)
+        .set({
+          container_id: container.id,
+          port: hostPort,
+          connection_string: connectionStrings.local,
+          remote_connection_string: connectionStrings.remote,
+          database_name: type === "redis" ? null : dbName || null,
+          user: defaultUser || null,
+          password: defaultPassword || null,
+          status: DATABASE_STATUS.RUNNING,
+        })
+        .where(eq(tables.database.id, databaseId));
+    }
+
     await job.updateProgress(100);
     await job.log("Container started successfully");
-
-    // Build connection string
-    const host = "localhost";
-    let connectionString = "";
-
-    switch (type) {
-      case "mysql":
-        connectionString = `mysql://${defaultUser}:${defaultPassword}@${host}:${hostPort}/${dbName || ""}`;
-        break;
-      case "postgres":
-        connectionString = `postgresql://${defaultUser}:${defaultPassword}@${host}:${hostPort}/${dbName || "postgres"}`;
-        break;
-      case "mongo":
-        connectionString = `mongodb://${defaultUser}:${defaultPassword}@${host}:${hostPort}/${dbName || "admin"}?authSource=admin`;
-        break;
-      case "redis": {
-        const authPart = defaultPassword ? `${defaultPassword}@` : "";
-        connectionString = `redis://${authPart}${host}:${hostPort}`;
-        break;
-      }
-    }
 
     return {
       id: container.id,
@@ -149,7 +184,8 @@ const worker = new Worker(
       databaseName: type === "redis" ? null : dbName || null,
       user: defaultUser || null,
       password: defaultPassword || null,
-      connectionString,
+      connectionString: connectionStrings.local,
+      remoteConnectionString: connectionStrings.remote,
       message: "Database created and started",
     };
   },
@@ -160,7 +196,7 @@ const worker = new Worker(
       maxRetriesPerRequest: null,
       password: env.REDIS_PASSWORD,
     }),
-    concurrency: 3, // Process 3 jobs at a time
+    concurrency: 3,
   },
 );
 
@@ -168,8 +204,15 @@ worker.on("completed", (job) => {
   console.log(`✅ Job ${job.id} completed`);
 });
 
-worker.on("failed", (job, err) => {
+worker.on("failed", async (job, err) => {
   console.error(`❌ Job ${job?.id} failed:`, err.message);
+
+  if (job?.data?.databaseId) {
+    await db
+      .update(tables.database)
+      .set({ status: DATABASE_STATUS.FAILED })
+      .where(eq(tables.database.id, job.data.databaseId));
+  }
 });
 
 console.log("🔄 Worker started, waiting for jobs...");

@@ -1,63 +1,167 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// src/routes/databases/action.routes.ts
 import { createRouter } from "@/lib/create-app";
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
-import { jsonContent } from "stoker/openapi/helpers";
-import Dockerode from "dockerode";
+import { jsonContent, jsonContentRequired } from "stoker/openapi/helpers";
+import { db } from "@/database/db";
+import { database, DATABASE_STATUS } from "@/database/schema";
+import { eq } from "drizzle-orm";
+import {
+  errorResponseSchema,
+  DatabaseActionBodySchema,
+  DatabaseActionResponseSchema,
+  DatabaseIdParamSchema,
+  type DatabaseAction,
+} from "@/zod-schema";
+import {
+  docker,
+  verifyDatabaseAccess,
+  isDockerNotFoundError,
+  getErrorMessage,
+} from "@/lib/database-helpers";
 
 const router = createRouter();
-const docker = new Dockerode();
+
+// Map action to status
+const actionToStatus: Record<DatabaseAction, DATABASE_STATUS | null> = {
+  start: DATABASE_STATUS.RUNNING,
+  stop: DATABASE_STATUS.STOPPED,
+  restart: DATABASE_STATUS.RUNNING,
+  delete: null,
+};
 
 router.openapi(
   createRoute({
     method: "post",
-    path: "",
+    path: "/{database_id}/action",
     tags: ["Databases"],
-    summary: "Control database container",
+    summary:
+      "Perform action on a database container (start, stop, restart, delete)",
     request: {
-      params: z.object({
-        id: z.string(),
-        action: z.enum(["start", "stop", "remove"]),
-      }),
+      params: DatabaseIdParamSchema,
+      body: jsonContentRequired(
+        DatabaseActionBodySchema,
+        "Action to perform on the database",
+      ),
     },
     responses: {
       [HttpStatusCodes.OK]: jsonContent(
-        z.object({ message: z.string() }),
-        "Action completed",
+        DatabaseActionResponseSchema,
+        "Action completed successfully",
       ),
       [HttpStatusCodes.NOT_FOUND]: jsonContent(
-        z.object({ error: z.string() }),
-        "Container not found",
+        errorResponseSchema,
+        "Database or container not found",
+      ),
+      [HttpStatusCodes.FORBIDDEN]: jsonContent(
+        errorResponseSchema,
+        "Not authorized to access this database",
       ),
       [HttpStatusCodes.BAD_REQUEST]: jsonContent(
-        z.object({ error: z.string() }),
-        "Invalid action",
+        errorResponseSchema,
+        "Container not ready or invalid action",
+      ),
+      [HttpStatusCodes.INTERNAL_SERVER_ERROR]: jsonContent(
+        errorResponseSchema,
+        "Internal server error",
       ),
     },
   }),
   async (c) => {
-    const { id, action } = c.req.valid("param");
-
-    const container = docker.getContainer(id);
+    const { database_id } = c.req.valid("param");
+    const { action } = c.req.valid("json");
+    const userId = c.get("user")?.id;
 
     try {
-      if (action === "start") await container.start();
-      else if (action === "stop") await container.stop();
-      else if (action === "remove") await container.remove({ force: true });
-    } catch (err: any) {
-      if (err.statusCode === 404) {
+      // Verify user has access to the database
+      const dbRecord = await verifyDatabaseAccess(database_id, userId!);
+
+      if (!dbRecord) {
+        return c.json(
+          { error: "Database not found or not authorized" },
+          HttpStatusCodes.FORBIDDEN,
+        );
+      }
+
+      // Check if container exists
+      if (!dbRecord.container_id) {
+        return c.json(
+          { error: "Container not yet created for this database" },
+          HttpStatusCodes.BAD_REQUEST,
+        );
+      }
+
+      const container = docker.getContainer(dbRecord.container_id);
+
+      // Perform the action
+      switch (action) {
+        case "start": {
+          await container.start();
+          break;
+        }
+
+        case "stop": {
+          await container.stop();
+          break;
+        }
+
+        case "restart": {
+          await container.restart();
+          break;
+        }
+
+        case "delete": {
+          // Stop container first if running (ignore errors if already stopped)
+          try {
+            await container.stop();
+          } catch {
+            // Container might already be stopped, continue
+          }
+
+          // Remove container
+          await container.remove({ force: true });
+
+          // Delete database record from DB
+          await db.delete(database).where(eq(database.id, database_id));
+
+          return c.json(
+            { message: "Database deleted successfully" },
+            HttpStatusCodes.OK,
+          );
+        }
+      }
+
+      // Update database status for non-delete actions
+      const newStatus = actionToStatus[action];
+      if (newStatus) {
+        await db
+          .update(database)
+          .set({ status: newStatus })
+          .where(eq(database.id, database_id));
+      }
+
+      return c.json(
+        {
+          message: `Database ${action}${action.endsWith("e") ? "d" : "ed"} successfully`,
+          status: newStatus ?? undefined,
+        },
+        HttpStatusCodes.OK,
+      );
+    } catch (error) {
+      console.error(`[DatabaseAction:${action}] Error:`, error);
+
+      if (isDockerNotFoundError(error)) {
         return c.json(
           { error: "Container not found" },
           HttpStatusCodes.NOT_FOUND,
         );
       }
-      throw err;
-    }
 
-    return c.json(
-      { message: `Container ${action}ed successfully` },
-      HttpStatusCodes.OK,
-    );
+      return c.json(
+        { error: `Failed to ${action} database: ${getErrorMessage(error)}` },
+        HttpStatusCodes.INTERNAL_SERVER_ERROR,
+      );
+    }
   },
 );
 
