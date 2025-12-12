@@ -3,17 +3,17 @@ import { createRouter } from "@/lib/create-app";
 import { createRoute } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
-import {
-  errorResponseSchema,
-  DatabaseIdParamSchema,
-  DatabaseContainerInfoResponseSchema,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import {
   docker,
   verifyDatabaseAccess,
   isDockerNotFoundError,
   getErrorMessage,
 } from "@/lib/database-helpers";
+import {
+  DatabaseContainerInfoResponseSchema,
+  DatabaseIdParamSchema,
+} from "@repo/shared/zod-schema/databases";
 
 const router = createRouter();
 

@@ -1,3 +1,5 @@
+"use client";
+
 import { Loader2, LogOut, Moon, Sun, Monitor } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -18,12 +20,14 @@ import {
 import type { User as UserType } from "@repo/shared/types/index";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { cn } from "@repo/ui/lib/utils";
 
 interface Props {
   user: UserType;
+  className?: string;
 }
 
-export default function OnboardingUser({ user }: Props) {
+export default function OnboardingUser({ user, className }: Props) {
   const [isSignout, setIsSignout] = useState(false);
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -55,7 +59,7 @@ export default function OnboardingUser({ user }: Props) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild className="cursor-pointer">
+      <DropdownMenuTrigger asChild className={cn("cursor-pointer", className)}>
         <Avatar className="h-8 w-8 rounded-lg">
           <AvatarImage alt={user.username} src={user.avatar} />
           <AvatarFallback className="rounded-lg">

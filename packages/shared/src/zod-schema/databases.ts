@@ -1,22 +1,14 @@
+import { database, database_backup } from "@repo/db/schema/database";
 import { createSelectSchema, createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { tables } from "@/database/db";
-
-// Common response schemas
-export const errorResponseSchema = z.object({
-  error: z.string(),
-});
-
-export const successResponseSchema = z.object({
-  message: z.string(),
-});
 
 // Database schemas
-export const DatabaseSchema = createSelectSchema(tables.database);
-export const DatabaseInsertSchema = createInsertSchema(tables.database);
+export const DatabaseSchema = createSelectSchema(database);
+export const DatabaseInsertSchema = createInsertSchema(database);
 
 export const DatabaseListResponseSchema = z.object({
   databases: z.array(DatabaseSchema),
+  message: z.string(),
 });
 
 export const DatabaseCreateResponseSchema = z.object({
@@ -32,10 +24,8 @@ export const DatabaseDetailResponseSchema = z.object({
 });
 
 // Database backup schemas
-export const DatabaseBackupSchema = createSelectSchema(tables.database_backup);
-export const DatabaseBackupInsertSchema = createInsertSchema(
-  tables.database_backup,
-);
+export const DatabaseBackupSchema = createSelectSchema(database_backup);
+export const DatabaseBackupInsertSchema = createInsertSchema(database_backup);
 
 export const DatabaseBackupListResponseSchema = z.object({
   backups: z.array(DatabaseBackupSchema),
@@ -130,42 +120,6 @@ export const BackupDeleteResponseSchema = z.object({
   message: z.string(),
 });
 
-// Workspace schemas
-export const WorkspaceSchema = createSelectSchema(tables.workspace);
-export const WorkspaceInsertSchema = createInsertSchema(tables.workspace);
-
-export const createWorkspaceResponseSchema = z.object({
-  message: z.string(),
-  data: WorkspaceSchema,
-});
-
-// User schemas
-export const UserSchema = createSelectSchema(tables.user);
-
-export const UserSchemaWithNoPassword = z.object({
-  id: z.string(),
-  email: z.string(),
-  username: z.string(),
-  avatar: z.string(),
-  email_verified: z.boolean(),
-  registered_2fa: z.boolean(),
-  created_at: z.date(),
-  updated_at: z.date().nullable(),
-});
-
-// Workspace member schemas
-export const WorkspaceMemberSchema = createSelectSchema(
-  tables.workspace_members,
-);
-export const WorkspaceMemberInsertSchema = createInsertSchema(
-  tables.workspace_members,
-);
-
-// Param schemas (reusable)
-export const WorkspaceIdParamSchema = z.object({
-  workspace_id: z.string().min(1, "Workspace ID is required"),
-});
-
 export const DatabaseIdParamSchema = z.object({
   database_id: z.string().min(1, "Database ID is required"),
 });
@@ -174,3 +128,7 @@ export const WorkspaceAndDatabaseIdParamSchema = z.object({
   workspace_id: z.string().min(1, "Workspace ID is required"),
   database_id: z.string().min(1, "Database ID is required"),
 });
+
+export type WorkspaceDatabaseListResponseSchema = z.infer<
+  typeof DatabaseListResponseSchema
+>;

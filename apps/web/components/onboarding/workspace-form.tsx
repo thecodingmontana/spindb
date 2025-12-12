@@ -178,7 +178,7 @@ const WorkspaceForm = ({ onNext, onWorkspaceCreated }: WorkspaceFormProps) => {
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={isLoading || isNameEmpty}
-            className={`w-full bg-brand hover:bg-brand-secondary ${isNameEmpty ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`w-full bg-brand hover:bg-brand-secondary text-white ${isNameEmpty ? "opacity-50 cursor-not-allowed" : ""}`}
             size="lg"
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

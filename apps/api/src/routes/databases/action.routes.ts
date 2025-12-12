@@ -6,19 +6,19 @@ import { jsonContent, jsonContentRequired } from "stoker/openapi/helpers";
 import { db } from "@/database/db";
 import { database, DATABASE_STATUS } from "@/database/schema";
 import { eq } from "drizzle-orm";
-import {
-  errorResponseSchema,
-  DatabaseActionBodySchema,
-  DatabaseActionResponseSchema,
-  DatabaseIdParamSchema,
-  type DatabaseAction,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import {
   docker,
   verifyDatabaseAccess,
   isDockerNotFoundError,
   getErrorMessage,
 } from "@/lib/database-helpers";
+import {
+  DatabaseActionBodySchema,
+  DatabaseActionResponseSchema,
+  DatabaseIdParamSchema,
+  type DatabaseAction,
+} from "@repo/shared/zod-schema/databases";
 
 const router = createRouter();
 

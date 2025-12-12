@@ -8,7 +8,7 @@ import {
   createSessionMetadata,
 } from "@/use-cases/user";
 import { googleAuth } from "@/utils/auth";
-import { errorResponseSchema } from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { createRoute, z } from "@hono/zod-openapi";
 import { OAuth2RequestError } from "arctic";
 import { eq } from "drizzle-orm";

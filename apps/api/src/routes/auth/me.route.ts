@@ -1,5 +1,6 @@
 import { createRouter } from "@/lib/create-app";
-import { errorResponseSchema, UserSchemaWithNoPassword } from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
+import { UserSchemaWithNoPassword } from "@repo/shared/zod-schema/user";
 import { createRoute, z } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";

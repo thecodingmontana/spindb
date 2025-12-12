@@ -3,7 +3,10 @@ import { createRoute } from "@hono/zod-openapi";
 import { resendCodeSchema } from "@repo/shared/zod-schema/auth";
 import { jsonContent } from "stoker/openapi/helpers";
 import * as HttpStatusCodes from "stoker/http-status-codes";
-import { errorResponseSchema, successResponseSchema } from "@/zod-schema";
+import {
+  errorResponseSchema,
+  successResponseSchema,
+} from "@repo/shared/zod-schema/index";
 import {
   getEmailVerificationCode,
   updateEmailVerificationCode,

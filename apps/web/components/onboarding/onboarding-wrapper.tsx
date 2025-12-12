@@ -34,13 +34,13 @@ export default function OnboardingWrapper({ user }: OnboardingWrapperProps) {
 
   const handleComplete = useCallback(() => {
     if (workspace) {
-      router.push(`/workspaces/${workspace.id}/dashboard`);
+      router.push(`/workspaces/${workspace.id}/getting-started`);
     }
   }, [router, workspace]);
 
   const handleSkip = useCallback(() => {
     if (workspace) {
-      router.push(`/workspaces/${workspace.id}/dashboard`);
+      router.push(`/workspaces/${workspace.id}/getting-started`);
     }
   }, [router, workspace]);
 

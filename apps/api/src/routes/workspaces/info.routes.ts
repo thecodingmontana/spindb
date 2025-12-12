@@ -2,7 +2,7 @@ import * as HttpStatusCodes from "stoker/http-status-codes";
 import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
 import { jsonContent } from "stoker/openapi/helpers";
-import { errorResponseSchema } from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { getWorkspace } from "@/data-access/workspaces";
 import { workspaceInfoResponseSchema } from "@repo/shared/zod-schema/workspaces";
 

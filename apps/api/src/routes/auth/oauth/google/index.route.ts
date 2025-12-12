@@ -1,7 +1,7 @@
 import { env } from "@/env";
 import { createRouter } from "@/lib/create-app";
 import { googleAuth } from "@/utils/auth";
-import { errorResponseSchema } from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { createRoute, z } from "@hono/zod-openapi";
 import { generateCodeVerifier, generateState } from "arctic";
 import { setCookie } from "hono/cookie";

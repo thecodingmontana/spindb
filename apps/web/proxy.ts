@@ -43,7 +43,7 @@ export async function proxy(request: NextRequest) {
       pathname === "/auth/signin" ||
       pathname === "/auth/signup"
     ) {
-      return NextResponse.redirect(new URL("/getting-started", request.url));
+      return NextResponse.redirect(new URL("/onboarding", request.url));
     }
 
     return NextResponse.next();

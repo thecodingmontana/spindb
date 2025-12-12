@@ -2,11 +2,9 @@ import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
 import { jsonContent, jsonContentRequired } from "stoker/openapi/helpers";
 import * as HttpStatusCodes from "stoker/http-status-codes";
-import {
-  createWorkspaceResponseSchema,
-  errorResponseSchema,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { createWorkspace } from "@/data-access/workspaces";
+import { createWorkspaceResponseSchema } from "@repo/shared/zod-schema/workspaces";
 
 const router = createRouter();
 

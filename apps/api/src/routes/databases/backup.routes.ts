@@ -15,16 +15,16 @@ import { promisify } from "util";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { env } from "@/env";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import {
-  errorResponseSchema,
-  DatabaseIdParamSchema,
-  DatabaseAndBackupIdParamSchema,
-  DatabaseBackupListResponseSchema,
+  BackupDeleteResponseSchema,
+  BackupRestoreResponseSchema,
   CreateBackupBodySchema,
   CreateBackupResponseSchema,
-  BackupRestoreResponseSchema,
-  BackupDeleteResponseSchema,
-} from "@/zod-schema";
+  DatabaseAndBackupIdParamSchema,
+  DatabaseBackupListResponseSchema,
+  DatabaseIdParamSchema,
+} from "@repo/shared/zod-schema/databases";
 import { verifyDatabaseAccess, getErrorMessage } from "@/lib/database-helpers";
 
 const execAsync = promisify(exec);

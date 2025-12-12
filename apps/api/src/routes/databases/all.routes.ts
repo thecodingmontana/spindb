@@ -6,18 +6,16 @@ import { jsonContent } from "stoker/openapi/helpers";
 import { db } from "@/database/db";
 import { database, workspace_members } from "@/database/schema";
 import { eq, and, desc } from "drizzle-orm";
-import {
-  DatabaseListResponseSchema,
-  errorResponseSchema,
-  WorkspaceIdParamSchema,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
+import { DatabaseListResponseSchema } from "@repo/shared/zod-schema/databases";
+import { WorkspaceIdParamSchema } from "@repo/shared/zod-schema/workspaces";
 
 const router = createRouter();
 
 router.openapi(
   createRoute({
     method: "get",
-    path: "/{workspace_id}",
+    path: "/{workspace_id}/all",
     tags: ["Databases"],
     summary: "List all databases in workspace",
     request: {
@@ -65,7 +63,13 @@ router.openapi(
         .where(eq(database.workspace_id, workspace_id))
         .orderBy(desc(database.created_at));
 
-      return c.json({ databases }, HttpStatusCodes.OK);
+      return c.json(
+        {
+          databases,
+          message: "Successfully retrieved all workspace databases",
+        },
+        HttpStatusCodes.OK,
+      );
     } catch (error) {
       console.error("[ListDatabases] Error:", error);
 

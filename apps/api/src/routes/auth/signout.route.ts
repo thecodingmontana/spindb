@@ -8,7 +8,10 @@ import {
   invalidateSession,
   validateSessionToken,
 } from "@/lib/session";
-import { errorResponseSchema, successResponseSchema } from "@/zod-schema";
+import {
+  errorResponseSchema,
+  successResponseSchema,
+} from "@repo/shared/zod-schema/index";
 
 const router = createRouter();
 

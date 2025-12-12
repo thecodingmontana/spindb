@@ -13,11 +13,9 @@ import {
   DATABASE_STATUS,
   DATABASE_TYPE,
 } from "@/database/schema";
-import {
-  errorResponseSchema,
-  DatabaseCreateResponseSchema,
-  WorkspaceIdParamSchema,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
+import { DatabaseCreateResponseSchema } from "@repo/shared/zod-schema/databases";
+import { WorkspaceIdParamSchema } from "@repo/shared/zod-schema/workspaces";
 
 const router = createRouter();
 

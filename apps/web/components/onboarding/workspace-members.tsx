@@ -303,7 +303,7 @@ const WorkspaceMembersForm = ({
             type="button"
             onClick={handleSubmit(onSubmit)}
             disabled={isLoading || !hasValidEmails}
-            className={`w-full max-w-sm bg-brand hover:bg-brand-secondary ${!hasValidEmails ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`w-full max-w-sm bg-brand hover:bg-brand-secondary text-white ${!hasValidEmails ? "opacity-50 cursor-not-allowed" : ""}`}
             size="lg"
           >
             {isLoading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}

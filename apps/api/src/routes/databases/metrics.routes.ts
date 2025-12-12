@@ -6,17 +6,17 @@ import { jsonContent } from "stoker/openapi/helpers";
 import { db } from "@/database/db";
 import { database } from "@/database/schema";
 import { eq } from "drizzle-orm";
-import {
-  errorResponseSchema,
-  DatabaseIdParamSchema,
-  DatabaseMetricsResponseSchema,
-} from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import {
   docker,
   verifyDatabaseAccess,
   isDockerNotFoundError,
   getErrorMessage,
 } from "@/lib/database-helpers";
+import {
+  DatabaseIdParamSchema,
+  DatabaseMetricsResponseSchema,
+} from "@repo/shared/zod-schema/databases";
 
 const router = createRouter();
 

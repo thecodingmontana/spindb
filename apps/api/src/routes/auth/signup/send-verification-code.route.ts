@@ -16,7 +16,10 @@ import {
   generateUniqueCode,
   TimeSpan,
 } from "@/utils/auth";
-import { errorResponseSchema, successResponseSchema } from "@/zod-schema";
+import {
+  errorResponseSchema,
+  successResponseSchema,
+} from "@repo/shared/zod-schema/index";
 import { formSchema } from "@repo/shared/zod-schema/auth";
 
 const router = createRouter();

@@ -2,7 +2,7 @@ import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
 import { jsonContent } from "stoker/openapi/helpers";
 import * as HttpStatusCodes from "stoker/http-status-codes";
-import { errorResponseSchema } from "@/zod-schema";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { minioClient, bucket, getMinioPublicUrl } from "@/lib/minio";
 import sharp from "sharp";
 
