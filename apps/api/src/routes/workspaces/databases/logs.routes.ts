@@ -22,7 +22,7 @@ const router = createRouter();
 router.openapi(
   createRoute({
     method: "get",
-    path: "/{database_id}/logs",
+    path: "",
     tags: ["Databases", "Monitoring"],
     summary: "Get database container logs",
     request: {
@@ -53,12 +53,16 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { database_id } = c.req.valid("param");
+    const { databaseId, workspaceId } = c.req.valid("param");
     const { tail, timestamps } = c.req.valid("query");
     const userId = c.get("user")?.id;
 
     try {
-      const dbRecord = await verifyDatabaseAccess(database_id, userId!);
+      const dbRecord = await verifyDatabaseAccess(
+        workspaceId,
+        databaseId,
+        userId!,
+      );
 
       if (!dbRecord) {
         return c.json(

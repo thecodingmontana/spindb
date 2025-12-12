@@ -16,7 +16,7 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Databases", "Status"],
+    tags: ["Databases", "Workspace"],
     summary: "Get database creation job status",
     request: {
       params: z.object({

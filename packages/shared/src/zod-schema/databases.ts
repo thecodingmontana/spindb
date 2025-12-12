@@ -94,12 +94,13 @@ export const DatabaseContainerInfoResponseSchema = z.object({
 
 // Backup schemas
 export const BackupIdParamSchema = z.object({
-  backup_id: z.string().min(1, "Backup ID is required"),
+  backup_id: z.string().min(16, "Backup ID is required"),
 });
 
 export const DatabaseAndBackupIdParamSchema = z.object({
-  database_id: z.string().min(1, "Database ID is required"),
-  backup_id: z.string().min(1, "Backup ID is required"),
+  databaseId: z.string().min(16, "Database ID is required"),
+  backupId: z.string().min(16, "Backup ID is required"),
+  workspaceId: z.string().min(16, "Workspace ID is required"),
 });
 
 export const CreateBackupBodySchema = z.object({
@@ -121,12 +122,13 @@ export const BackupDeleteResponseSchema = z.object({
 });
 
 export const DatabaseIdParamSchema = z.object({
-  database_id: z.string().min(1, "Database ID is required"),
+  databaseId: z.string().min(16, "Database ID is required"),
+  workspaceId: z.string().min(16, "Workspace ID is required"),
 });
 
 export const WorkspaceAndDatabaseIdParamSchema = z.object({
-  workspace_id: z.string().min(1, "Workspace ID is required"),
-  database_id: z.string().min(1, "Database ID is required"),
+  workspaceId: z.string().min(16, "Workspace ID is required"),
+  databaseId: z.string().min(16, "Database ID is required"),
 });
 
 export type WorkspaceDatabaseListResponseSchema = z.infer<

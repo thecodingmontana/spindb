@@ -15,8 +15,8 @@ const router = createRouter();
 router.openapi(
   createRoute({
     method: "get",
-    path: "/{workspace_id}/all",
-    tags: ["Databases"],
+    path: "",
+    tags: ["Databases", "Workspace"],
     summary: "List all databases in workspace",
     request: {
       params: WorkspaceIdParamSchema,

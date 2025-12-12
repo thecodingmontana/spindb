@@ -33,8 +33,8 @@ const actionToStatus: Record<DatabaseAction, DATABASE_STATUS | null> = {
 router.openapi(
   createRoute({
     method: "post",
-    path: "/{database_id}/action",
-    tags: ["Databases"],
+    path: "",
+    tags: ["Databases", "Workspace"],
     summary:
       "Perform action on a database container (start, stop, restart, delete)",
     request: {
@@ -68,13 +68,17 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { database_id } = c.req.valid("param");
+    const { databaseId, workspaceId } = c.req.valid("param");
     const { action } = c.req.valid("json");
     const userId = c.get("user")?.id;
 
     try {
       // Verify user has access to the database
-      const dbRecord = await verifyDatabaseAccess(database_id, userId!);
+      const dbRecord = await verifyDatabaseAccess(
+        workspaceId,
+        databaseId,
+        userId!,
+      );
 
       if (!dbRecord) {
         return c.json(
@@ -122,7 +126,7 @@ router.openapi(
           await container.remove({ force: true });
 
           // Delete database record from DB
-          await db.delete(database).where(eq(database.id, database_id));
+          await db.delete(database).where(eq(database.id, databaseId));
 
           return c.json(
             { message: "Database deleted successfully" },
@@ -137,7 +141,7 @@ router.openapi(
         await db
           .update(database)
           .set({ status: newStatus })
-          .where(eq(database.id, database_id));
+          .where(eq(database.id, databaseId));
       }
 
       return c.json(

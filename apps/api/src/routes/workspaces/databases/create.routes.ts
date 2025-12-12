@@ -71,8 +71,8 @@ async function cleanupOnError(databaseId: string, jobId?: string) {
 router.openapi(
   createRoute({
     method: "post",
-    path: "/{workspace_id}",
-    tags: ["Databases"],
+    path: "",
+    tags: ["Databases", "Workspace"],
     summary: "Create a new database container in workspace",
     request: {
       params: WorkspaceIdParamSchema,

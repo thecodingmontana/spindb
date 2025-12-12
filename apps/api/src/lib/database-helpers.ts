@@ -8,9 +8,16 @@ import Dockerode from "dockerode";
 export const docker = new Dockerode();
 
 // Helper function to verify user has access to the database
-export async function verifyDatabaseAccess(databaseId: string, userId: string) {
+export async function verifyDatabaseAccess(
+  workspaceId: string,
+  databaseId: string,
+  userId: string,
+) {
   const dbRecord = await db.query.database.findFirst({
-    where: eq(database.id, databaseId),
+    where: and(
+      eq(database.workspace_id, workspaceId),
+      eq(database.id, databaseId),
+    ),
   });
 
   if (!dbRecord) {
@@ -20,7 +27,7 @@ export async function verifyDatabaseAccess(databaseId: string, userId: string) {
   // Check if user is a member of the workspace
   const membership = await db.query.workspace_members.findFirst({
     where: and(
-      eq(workspace_members.workspace_id, dbRecord.workspace_id),
+      eq(workspace_members.workspace_id, workspaceId),
       eq(workspace_members.user_id, userId),
     ),
   });

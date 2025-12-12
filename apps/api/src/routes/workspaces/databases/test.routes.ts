@@ -14,7 +14,7 @@ router.openapi(
   createRoute({
     method: "post",
     path: "",
-    tags: ["Databases"],
+    tags: ["Databases", "Workspace"],
     summary: "Test database connectivity",
     request: {
       params: z.object({

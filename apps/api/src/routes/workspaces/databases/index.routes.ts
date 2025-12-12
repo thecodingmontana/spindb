@@ -7,7 +7,7 @@ import allDatabaseRouter from "./all.routes";
 import actionDatabaseRouter from "./action.routes";
 import testDatabaseRouter from "./test.routes";
 import statusDatabaseRouter from "./status.routes";
-import backupDatabaseRouter from "./backup.routes";
+import backupDatabaseRouter from "./backups/index.routes";
 import infoDatabaseRouter from "./info.routes";
 import logsDatabaseRouter from "./logs.routes";
 import metricsDatabaseRouter from "./metrics.routes";
@@ -20,24 +20,14 @@ databaseRouter.use("*", authMiddleware);
 // Require authentication for all database routes
 databaseRouter.use("*", requireAuth);
 
-// Mount each sub-router at the root so their internal paths are used directly.
-// Each router already declares its own internal path segments (e.g. "/{database_id}/backups")
-// Mounting at "/" preserves those internal paths.
-const routers = [
-  createDatabaseRouter,
-  allDatabaseRouter,
-  actionDatabaseRouter,
-  testDatabaseRouter,
-  statusDatabaseRouter,
-  backupDatabaseRouter,
-  infoDatabaseRouter,
-  logsDatabaseRouter,
-  metricsDatabaseRouter,
-];
-
-for (const r of routers) {
-  // Mount at root so the child router's declared paths are used as-is.
-  databaseRouter.route("/", r);
-}
+databaseRouter.route("/create", createDatabaseRouter);
+databaseRouter.route("/all", allDatabaseRouter);
+databaseRouter.route("/action", actionDatabaseRouter);
+databaseRouter.route("/test", testDatabaseRouter);
+databaseRouter.route("/status", statusDatabaseRouter);
+databaseRouter.route("/info", infoDatabaseRouter);
+databaseRouter.route("/logs", logsDatabaseRouter);
+databaseRouter.route("/metrics", metricsDatabaseRouter);
+databaseRouter.route("/backups", backupDatabaseRouter);
 
 export default databaseRouter;
