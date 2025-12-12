@@ -1,8 +1,14 @@
+// src/routes/databases/status/[jobId].ts
 import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
 import { databaseQueue } from "@/lib/queue";
+import {
+  getLogsSafely,
+  getReturnValue,
+  getFailedReason,
+} from "@/lib/job-utils";
 
 const router = createRouter();
 
@@ -10,8 +16,8 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Databases"],
-    summary: "Get database creation status",
+    tags: ["Databases", "Status"],
+    summary: "Get database creation job status",
     request: {
       params: z.object({
         jobId: z.string(),
@@ -25,6 +31,7 @@ router.openapi(
           progress: z.number().optional(),
           result: z.any().optional(),
           error: z.string().optional(),
+          logs: z.array(z.string()).optional(),
         }),
         "Job status",
       ),
@@ -32,51 +39,75 @@ router.openapi(
         z.object({ error: z.string() }),
         "Job not found",
       ),
+      [HttpStatusCodes.INTERNAL_SERVER_ERROR]: jsonContent(
+        z.object({ error: z.string() }),
+        "Internal server error",
+      ),
     },
   }),
   async (c) => {
     const { jobId } = c.req.valid("param");
 
-    const job = await databaseQueue.getJob(jobId);
+    try {
+      const job = await databaseQueue.getJob(jobId);
 
-    if (!job) {
-      return c.json({ error: "Job not found" }, HttpStatusCodes.NOT_FOUND);
-    }
+      if (!job) {
+        return c.json({ error: "Job not found" }, HttpStatusCodes.NOT_FOUND);
+      }
 
-    const state = await job.getState();
-    const progress = job.progress;
+      // Job state & progress
+      const state = await job.getState();
+      const progress = job.progress;
 
-    if (state === "completed") {
+      // Fetch logs using centralized helper
+      const jobLogs = await getLogsSafely(job);
+
+      // Return different payloads depending on state
+      if (state === "completed") {
+        return c.json(
+          {
+            jobId,
+            status: "completed",
+            progress: 100,
+            result: getReturnValue(job),
+            logs: jobLogs,
+          },
+          HttpStatusCodes.OK,
+        );
+      }
+
+      if (state === "failed") {
+        return c.json(
+          {
+            jobId,
+            status: "failed",
+            error: getFailedReason(job),
+            logs: jobLogs,
+          },
+          HttpStatusCodes.OK,
+        );
+      }
+
+      // Default / in-progress states
       return c.json(
         {
           jobId,
-          status: "completed",
-          progress: 100,
-          result: job.returnvalue,
+          status: state,
+          progress: typeof progress === "number" ? progress : 0,
+          logs: jobLogs,
         },
         HttpStatusCodes.OK,
       );
-    }
-
-    if (state === "failed") {
+    } catch (err) {
+      console.error(
+        `Error fetching job status for ${jobId}:`,
+        (err as Error).message ?? err,
+      );
       return c.json(
-        {
-          jobId,
-          status: "failed",
-          error: job.failedReason,
-        },
-        HttpStatusCodes.OK,
+        { error: "Internal server error" },
+        HttpStatusCodes.INTERNAL_SERVER_ERROR,
       );
     }
-
-    return c.json(
-      {
-        jobId,
-        status: state,
-        progress: typeof progress === "number" ? progress : 0,
-      },
-      HttpStatusCodes.OK,
-    );
   },
 );
 
