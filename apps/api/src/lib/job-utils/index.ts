@@ -13,6 +13,9 @@
  * - getFailedReason(job): string | undefined - normalized accessor for the job's failed reason.
  */
 
+import { db, tables } from "@/database/db";
+import type { Job } from "bullmq";
+
 export type JobLike = {
   // Optional BullMQ job methods (some versions/typings differ)
   getLogsCount?: () => Promise<number | { count: number }>;
@@ -137,4 +140,32 @@ export async function getLogsSafely(job: unknown): Promise<string[]> {
   }
 
   return [];
+}
+
+// src/lib/database-logger.ts
+
+/**
+ * Logs a message to both BullMQ job logs and the database_logs table
+ */
+export async function logToDatabase(
+  job: Job,
+  databaseId: string,
+  message: string,
+  level: "info" | "error" | "warning" = "info",
+): Promise<void> {
+  try {
+    // Log to BullMQ (for job tracking)
+    await job.log(message);
+
+    // Log to database (for persistent storage)
+    await db.insert(tables.database_logs).values({
+      database_id: databaseId,
+      message,
+      level,
+    });
+  } catch (error) {
+    console.error("Failed to log to database:", error);
+    // Still log to BullMQ even if database insert fails
+    await job.log(`[Log Error] ${message}`);
+  }
 }

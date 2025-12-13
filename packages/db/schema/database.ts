@@ -81,3 +81,22 @@ export const database_backup = pgTable(
     statusIdx: index("backup_status_idx").on(t.status),
   }),
 );
+
+export const database_logs = pgTable(
+  "database_logs",
+  {
+    id: varchar("id", { length: 16 })
+      .primaryKey()
+      .$defaultFn(() => generateNanoId()),
+    database_id: varchar("database_id", { length: 16 })
+      .notNull()
+      .references(() => database.id, { onDelete: "cascade" }),
+    message: text("message").notNull(),
+    level: varchar("level", { length: 20 }).notNull().default("info"), // info, error, warnin
+    ...timestamps,
+  },
+  (t) => ({
+    databaseIdx: index("database_logs_database_idx").on(t.database_id),
+    createdAtIdx: index("database_logs_created_at_idx").on(t.created_at),
+  }),
+);

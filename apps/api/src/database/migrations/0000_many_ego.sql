@@ -148,6 +148,15 @@ CREATE TABLE "app_database_backup" (
 	"updated_at" timestamp (3) with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "app_database_logs" (
+	"id" varchar(16) PRIMARY KEY NOT NULL,
+	"database_id" varchar(16) NOT NULL,
+	"message" text NOT NULL,
+	"level" varchar(20) DEFAULT 'info' NOT NULL,
+	"created_at" timestamp (3) with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp (3) with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 ALTER TABLE "app_workspace" ADD CONSTRAINT "app_workspace_owner_id_app_user_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."app_user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_workspace_members" ADD CONSTRAINT "app_workspace_members_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_workspace_members" ADD CONSTRAINT "app_workspace_members_workspace_id_app_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."app_workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -157,10 +166,13 @@ ALTER TABLE "app_oauth_account" ADD CONSTRAINT "app_oauth_account_user_id_app_us
 ALTER TABLE "app_session" ADD CONSTRAINT "app_session_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_database" ADD CONSTRAINT "app_database_workspace_id_app_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."app_workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_database_backup" ADD CONSTRAINT "app_database_backup_database_id_app_database_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."app_database"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app_database_logs" ADD CONSTRAINT "app_database_logs_database_id_app_database_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."app_database"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "workspace_owner_idx" ON "app_workspace" USING btree ("owner_id");--> statement-breakpoint
 CREATE INDEX "admin_email_index" ON "app_admin" USING btree ("email");--> statement-breakpoint
 CREATE INDEX "email_index" ON "app_user" USING btree ("email");--> statement-breakpoint
 CREATE INDEX "database_workspace_idx" ON "app_database" USING btree ("workspace_id");--> statement-breakpoint
 CREATE INDEX "database_status_idx" ON "app_database" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "backup_database_idx" ON "app_database_backup" USING btree ("database_id");--> statement-breakpoint
-CREATE INDEX "backup_status_idx" ON "app_database_backup" USING btree ("status");
+CREATE INDEX "backup_status_idx" ON "app_database_backup" USING btree ("status");--> statement-breakpoint
+CREATE INDEX "database_logs_database_idx" ON "app_database_logs" USING btree ("database_id");--> statement-breakpoint
+CREATE INDEX "database_logs_created_at_idx" ON "app_database_logs" USING btree ("created_at");

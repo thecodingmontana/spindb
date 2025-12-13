@@ -11,10 +11,10 @@ import { eq } from "drizzle-orm";
 import { generateAllConnectionStrings } from "./lib/connection-strings";
 import { db, tables } from "./database/db";
 import { DATABASE_STATUS } from "./database/schema";
+import { logToDatabase } from "./lib/job-utils";
 
 // Generate a cryptographically secure password (URL-safe, no special characters)
 function generateSecurePassword(length: number = 32): string {
-  // Only alphanumeric characters to avoid URL encoding issues in connection strings
   const charset =
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const randomBytes = crypto.randomBytes(length);
@@ -24,12 +24,10 @@ function generateSecurePassword(length: number = 32): string {
     password += charset[randomBytes[i] % charset.length];
   }
 
-  // Ensure password has at least one of each required character type
   const hasLower = /[a-z]/.test(password);
   const hasUpper = /[A-Z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
 
-  // If missing any character type, regenerate (rare case)
   if (!hasLower || !hasUpper || !hasNumber) {
     return generateSecurePassword(length);
   }
@@ -44,6 +42,11 @@ const worker = new Worker(
   async (job) => {
     const { type, version = "latest", config = {}, databaseId } = job.data;
 
+    if (!databaseId) {
+      throw new Error("databaseId is required");
+    }
+
+    await logToDatabase(job, databaseId, "Starting database creation", "info");
     await job.updateProgress(10);
 
     const userDbName = config.database?.trim();
@@ -59,7 +62,7 @@ const worker = new Worker(
     const imageExists = images.some((img) => img.RepoTags?.includes(image));
 
     if (!imageExists) {
-      await job.log(`Pulling image ${image}...`);
+      await logToDatabase(job, databaseId, `Pulling image ${image}...`, "info");
       await job.updateProgress(30);
 
       await new Promise((resolve, reject) => {
@@ -71,7 +74,19 @@ const worker = new Worker(
         });
       });
 
-      await job.log(`Image ${image} pulled successfully`);
+      await logToDatabase(
+        job,
+        databaseId,
+        `Image ${image} pulled successfully`,
+        "info",
+      );
+    } else {
+      await logToDatabase(
+        job,
+        databaseId,
+        `Image ${image} already exists`,
+        "info",
+      );
     }
 
     await job.updateProgress(60);
@@ -85,6 +100,8 @@ const worker = new Worker(
 
     const containerPort = defaultPorts[type] || 3000;
     const hostPort = await findAvailablePort(containerPort);
+
+    await logToDatabase(job, databaseId, `Allocated port ${hostPort}`, "info");
 
     let defaultUser = "";
     let defaultPassword = "";
@@ -128,7 +145,6 @@ const worker = new Worker(
         break;
 
       case "redis":
-        // Redis also gets a secure password by default for security
         defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`REDIS_PASSWORD=${defaultPassword}`);
         break;
@@ -138,11 +154,17 @@ const worker = new Worker(
     }
 
     await job.updateProgress(80);
-    await job.log("Creating container...");
+    await logToDatabase(job, databaseId, "Creating container...", "info");
 
     const container = await docker.createContainer(createOptions);
     await container.start();
 
+    await logToDatabase(
+      job,
+      databaseId,
+      `Container ${container.id} started`,
+      "info",
+    );
     await job.updateProgress(90);
 
     // Generate both local and remote connection strings
@@ -157,24 +179,27 @@ const worker = new Worker(
     const connectionStrings = generateAllConnectionStrings(connectionConfig);
 
     // Update database record
-    if (databaseId) {
-      await db
-        .update(tables.database)
-        .set({
-          container_id: container.id,
-          port: hostPort,
-          connection_string: connectionStrings.local,
-          remote_connection_string: connectionStrings.remote,
-          database_name: type === "redis" ? null : dbName || null,
-          user: defaultUser || null,
-          password: defaultPassword || null,
-          status: DATABASE_STATUS.RUNNING,
-        })
-        .where(eq(tables.database.id, databaseId));
-    }
+    await db
+      .update(tables.database)
+      .set({
+        container_id: container.id,
+        port: hostPort,
+        connection_string: connectionStrings.local,
+        remote_connection_string: connectionStrings.remote,
+        database_name: type === "redis" ? null : dbName || null,
+        user: defaultUser || null,
+        password: defaultPassword || null,
+        status: DATABASE_STATUS.RUNNING,
+      })
+      .where(eq(tables.database.id, databaseId));
 
     await job.updateProgress(100);
-    await job.log("Container started successfully");
+    await logToDatabase(
+      job,
+      databaseId,
+      "Database creation completed successfully",
+      "info",
+    );
 
     return {
       id: container.id,
@@ -208,6 +233,18 @@ worker.on("failed", async (job, err) => {
   console.error(`❌ Job ${job?.id} failed:`, err.message);
 
   if (job?.data?.databaseId) {
+    // Log error to database
+    try {
+      await db.insert(tables.database_logs).values({
+        database_id: job.data.databaseId,
+        message: `Job failed: ${err.message}`,
+        level: "error",
+      });
+    } catch (logError) {
+      console.error("Failed to log error to database:", logError);
+    }
+
+    // Update database status
     await db
       .update(tables.database)
       .set({ status: DATABASE_STATUS.FAILED })
