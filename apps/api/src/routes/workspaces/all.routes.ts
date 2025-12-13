@@ -14,7 +14,7 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Workspaces"],
+    tags: ["Workspace"],
     summary: "Get user workspaces",
     description:
       "Retrieve all workspaces associated with a specific user, including workspaces they own and workspaces where they are a member. Returns unique workspaces with user role information (OWNER or member roles) and deduplicates workspaces where the user has multiple relationships.",

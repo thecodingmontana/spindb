@@ -26,7 +26,7 @@ router.openapi(
   createRoute({
     method: "post",
     path: "",
-    tags: ["Databases", "Backups"],
+    tags: ["Databases", "Backups", "Workspace"],
     summary: "Restore a database from backup",
     request: {
       params: DatabaseAndBackupIdParamSchema,

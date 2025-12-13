@@ -20,18 +20,41 @@ databaseRouter.use("*", authMiddleware);
 // Require authentication for all database routes
 databaseRouter.use("*", requireAuth);
 
+const routesWithDatabaseId = [
+  {
+    path: "/action",
+    router: actionDatabaseRouter,
+  },
+  {
+    path: "/action",
+    router: actionDatabaseRouter,
+  },
+  {
+    path: "/info",
+    router: infoDatabaseRouter,
+  },
+  {
+    path: "/logs",
+    router: logsDatabaseRouter,
+  },
+  {
+    path: "/metrics",
+    router: metricsDatabaseRouter,
+  },
+  {
+    path: "/backups",
+    router: backupDatabaseRouter,
+  },
+];
+
 databaseRouter.route("/create", createDatabaseRouter);
 databaseRouter.route("/all", allDatabaseRouter);
-databaseRouter.route("/action", actionDatabaseRouter);
 databaseRouter.route("/test", testDatabaseRouter);
+
+for (const route of routesWithDatabaseId) {
+  databaseRouter.route(`:databaseId${route.path}`, route.router);
+}
+
 databaseRouter.route("/jobs", jobsDatabaseRouter);
-databaseRouter.route("/info", infoDatabaseRouter);
-databaseRouter.route("/logs", logsDatabaseRouter);
-databaseRouter.route("/metrics", metricsDatabaseRouter);
-
-// Jobs
-
-// Backups
-databaseRouter.route("/backups", backupDatabaseRouter);
 
 export default databaseRouter;

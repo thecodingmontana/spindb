@@ -37,11 +37,11 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Databases", "Workspace"],
+    tags: ["Databases", "Workspace", "Jobs"],
     summary: "Get database status and creation logs",
     request: {
       params: z.object({
-        databaseId: z.string().min(16, "Database ID is required"),
+        jobId: z.string().min(16, "Job ID is required"),
         workspaceId: z.string().min(16, "Workspace ID is required"),
       }),
     },
@@ -80,7 +80,7 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { databaseId, workspaceId } = c.req.valid("param");
+    const { jobId, workspaceId } = c.req.valid("param");
 
     try {
       // Fetch database record
@@ -89,7 +89,7 @@ router.openapi(
         .from(tables.database)
         .where(
           and(
-            eq(tables.database.id, databaseId),
+            eq(tables.database.job_id, jobId),
             eq(tables.database.workspace_id, workspaceId),
           ),
         );
@@ -110,7 +110,7 @@ router.openapi(
           timestamp: tables.database_logs.created_at,
         })
         .from(tables.database_logs)
-        .where(eq(tables.database_logs.database_id, databaseId))
+        .where(eq(tables.database_logs.database_id, dbRecord.id))
         .orderBy(tables.database_logs.created_at);
 
       // Format logs for response
@@ -188,7 +188,7 @@ router.openapi(
 
       // Build response based on status
       const response: DatabaseStatusResponse = {
-        databaseId,
+        databaseId: dbRecord.id,
         jobId: dbRecord.job_id ?? null,
         status: jobStatus,
         logs,
@@ -219,7 +219,7 @@ router.openapi(
       return c.json(response, HttpStatusCodes.OK);
     } catch (err) {
       console.error(
-        `Error fetching database status for ${databaseId}:`,
+        `Error fetching database status for job: ${jobId}:`,
         (err as Error).message ?? err,
       );
       return c.json(

@@ -25,7 +25,7 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Databases", "Monitoring"],
+    tags: ["Databases", "Monitoring", "Workspace"],
     summary: "Get database container metrics",
     request: {
       params: DatabaseIdParamSchema,

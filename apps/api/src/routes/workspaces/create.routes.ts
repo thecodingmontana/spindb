@@ -12,7 +12,7 @@ router.openapi(
   createRoute({
     method: "post",
     path: "",
-    tags: ["Workspaces"],
+    tags: ["Workspace"],
     summary: "Create new workspace",
     description:
       "Create a new workspace for the authenticated user. The user is automatically added as the workspace owner.",

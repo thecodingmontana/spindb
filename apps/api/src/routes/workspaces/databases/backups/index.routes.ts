@@ -13,7 +13,7 @@ const backupRoutes = [
     router: createBackupRouter,
   },
   {
-    path: ":backupId/all",
+    path: "all",
     router: allBackupRouter,
   },
   {

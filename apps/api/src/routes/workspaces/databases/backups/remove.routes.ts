@@ -19,7 +19,7 @@ router.openapi(
   createRoute({
     method: "delete",
     path: "",
-    tags: ["Databases", "Backups"],
+    tags: ["Databases", "Backups", "Workspace"],
     summary: "Delete a backup",
     request: {
       params: DatabaseAndBackupIdParamSchema,

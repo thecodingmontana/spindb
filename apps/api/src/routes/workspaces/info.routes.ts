@@ -12,7 +12,7 @@ router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Workspaces"],
+    tags: ["Workspace"],
     summary: "Get workspace information",
     description:
       "Retrieve detailed information about a specific workspace including its members. The authenticated user must be either the workspace owner or a member to access this information.",

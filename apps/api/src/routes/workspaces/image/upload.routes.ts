@@ -87,7 +87,7 @@ router.openapi(
   createRoute({
     method: "post",
     path: "",
-    tags: ["Workspaces"],
+    tags: ["Workspace"],
     summary: "Upload image",
     description:
       "Upload and compress an image. Supports PNG, JPEG, JPG, and WebP formats with a maximum size of 5MB.",
