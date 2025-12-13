@@ -101,7 +101,7 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { workspace_id } = c.req.valid("param");
+    const { workspaceId } = c.req.valid("param");
     const body = c.req.valid("json");
     const userId = c.get("user")?.id;
 
@@ -112,7 +112,7 @@ router.openapi(
       // Verify user has access to workspace
       const membership = await db.query.workspace_members.findFirst({
         where: and(
-          eq(workspace_members.workspace_id, workspace_id),
+          eq(workspace_members.workspace_id, workspaceId),
           eq(workspace_members.user_id, userId!),
         ),
       });
@@ -131,7 +131,7 @@ router.openapi(
       const [createdDbRecord] = await db
         .insert(database)
         .values({
-          workspace_id: workspace_id,
+          workspace_id: workspaceId,
           name: body.name,
           type: dbType,
           version: body.version || "latest",
@@ -149,7 +149,7 @@ router.openapi(
         "create-database",
         {
           ...body,
-          workspace_id,
+          workspaceId,
           databaseId: dbRecord.id,
         },
         {

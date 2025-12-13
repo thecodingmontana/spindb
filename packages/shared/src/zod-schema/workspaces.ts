@@ -34,7 +34,7 @@ export const WorkspaceMemberInsertSchema =
 
 // Param schemas (reusable)
 export const WorkspaceIdParamSchema = z.object({
-  workspace_id: z.string().min(1, "Workspace ID is required"),
+  workspaceId: z.string().min(1, "Workspace ID is required"),
 });
 
 export type WorkspaceInfoSuccessResponse = z.infer<

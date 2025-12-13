@@ -37,14 +37,14 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { workspace_id } = c.req.valid("param");
+    const { workspaceId } = c.req.valid("param");
     const userId = c.get("user")?.id;
 
     try {
       // Verify user has access to workspace
       const membership = await db.query.workspace_members.findFirst({
         where: and(
-          eq(workspace_members.workspace_id, workspace_id),
+          eq(workspace_members.workspace_id, workspaceId),
           eq(workspace_members.user_id, userId!),
         ),
       });
@@ -60,7 +60,7 @@ router.openapi(
       const databases = await db
         .select()
         .from(database)
-        .where(eq(database.workspace_id, workspace_id))
+        .where(eq(database.workspace_id, workspaceId))
         .orderBy(desc(database.created_at));
 
       return c.json(

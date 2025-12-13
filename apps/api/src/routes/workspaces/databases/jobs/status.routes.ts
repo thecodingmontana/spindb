@@ -21,6 +21,7 @@ router.openapi(
     request: {
       params: z.object({
         jobId: z.string(),
+        workspaceId: z.string().min(16, "Workspace ID is required"),
       }),
     },
     responses: {
@@ -46,7 +47,10 @@ router.openapi(
     },
   }),
   async (c) => {
-    const { jobId } = c.req.valid("param");
+    const { jobId, workspaceId } = c.req.valid("param");
+
+    console.log("workspaceId", workspaceId);
+    console.log("jobId", jobId);
 
     try {
       const job = await databaseQueue.getJob(jobId);

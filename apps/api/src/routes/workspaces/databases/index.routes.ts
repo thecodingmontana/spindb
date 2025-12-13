@@ -6,7 +6,7 @@ import createDatabaseRouter from "./create.routes";
 import allDatabaseRouter from "./all.routes";
 import actionDatabaseRouter from "./action.routes";
 import testDatabaseRouter from "./test.routes";
-import statusDatabaseRouter from "./status.routes";
+import jobsDatabaseRouter from "./jobs/index.routes";
 import backupDatabaseRouter from "./backups/index.routes";
 import infoDatabaseRouter from "./info.routes";
 import logsDatabaseRouter from "./logs.routes";
@@ -24,10 +24,14 @@ databaseRouter.route("/create", createDatabaseRouter);
 databaseRouter.route("/all", allDatabaseRouter);
 databaseRouter.route("/action", actionDatabaseRouter);
 databaseRouter.route("/test", testDatabaseRouter);
-databaseRouter.route("/status", statusDatabaseRouter);
+databaseRouter.route("/jobs", jobsDatabaseRouter);
 databaseRouter.route("/info", infoDatabaseRouter);
 databaseRouter.route("/logs", logsDatabaseRouter);
 databaseRouter.route("/metrics", metricsDatabaseRouter);
+
+// Jobs
+
+// Backups
 databaseRouter.route("/backups", backupDatabaseRouter);
 
 export default databaseRouter;
