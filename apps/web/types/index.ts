@@ -35,7 +35,7 @@ export const memberSchema = z.object({
       },
       { message: "Please enter a valid email domain" },
     ),
-  role: z.nativeEnum(UserRole),
+  role: z.enum(UserRole),
 });
 
 export const membersSchema = z.object({

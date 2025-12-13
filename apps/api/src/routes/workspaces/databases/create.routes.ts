@@ -1,7 +1,6 @@
 // src/routes/databases/create.routes.ts
 import { createRouter } from "@/lib/create-app";
-import { CreateDatabaseBodySchema } from "@/types";
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent, jsonContentRequired } from "stoker/openapi/helpers";
 import { databaseQueue } from "@/lib/queue";
@@ -14,17 +13,14 @@ import {
   DATABASE_TYPE,
 } from "@/database/schema";
 import { errorResponseSchema } from "@repo/shared/zod-schema/index";
-import { DatabaseCreateResponseSchema } from "@repo/shared/zod-schema/databases";
+import {
+  CreateDatabaseBodyWithNameSchema,
+  DatabaseCreateResponseSchema,
+} from "@repo/shared/zod-schema/databases";
 import { WorkspaceIdParamSchema } from "@repo/shared/zod-schema/workspaces";
 
 const router = createRouter();
 
-// Schema for body - name is required, workspace_id comes from param
-const CreateDatabaseBodyWithNameSchema = CreateDatabaseBodySchema.extend({
-  name: z.string().min(1, "Database name is required").max(200),
-});
-
-// Map API type values to database enum values
 function mapToDatabaseType(
   type: "mysql" | "postgres" | "mongo" | "redis",
 ): DATABASE_TYPE {

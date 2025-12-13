@@ -134,7 +134,7 @@ export default async function GettingStartedPage(props: {
   }
 
   if (Array.isArray(databases) && databases.length > 0) {
-    redirect(`/workspaces/${workspaceId}/dashboard`);
+    redirect(`/workspaces/${workspaceId}/console/dashboard`);
   }
 
   return (

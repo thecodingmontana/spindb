@@ -1,6 +1,7 @@
+/** eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Info, Zap, ChevronRight } from "lucide-react";
+import { Info, Zap, ChevronRight, Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +23,9 @@ import { IconMysql } from "@repo/ui/svgs/icons/mysql";
 import { IconMongodb } from "@repo/ui/svgs/icons/mongodb";
 import { IconRedis } from "@repo/ui/svgs/icons/redis";
 import { faker } from "@faker-js/faker";
+import { createWorkspaceDatabaseApiCase } from "@/lib/api-clients/database";
+import { useParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 // Type definitions
 interface DatabaseConfig {
@@ -59,6 +63,9 @@ const formSchema = z.object({
 
 export default function CreateDatabaseForm() {
   const [selectedDb, setSelectedDb] = useState<DatabaseType | "">("");
+  const { workspaceId } = useParams() as { workspaceId: string };
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Memoize database config to prevent recreation
   const databases: DatabasesConfig = useMemo(
@@ -146,14 +153,43 @@ export default function CreateDatabaseForm() {
   );
 
   const onSubmit = useCallback(
-    (data: FormData) => {
-      console.log("Form submitted:", data);
-      const dbType = data.dbType as DatabaseType;
-      alert(
-        `Creating ${databases[dbType].name} database: ${data.dbName} (v${data.version})`,
-      );
+    async (data: FormData) => {
+      try {
+        console.log("Form submitted:", data);
+
+        const dbType = data.dbType as DatabaseType;
+
+        const res = await createWorkspaceDatabaseApiCase({
+          workspaceId,
+          type: dbType,
+          name: data.dbName,
+          version: data.version,
+          config: {
+            database: data.dbName,
+          },
+        });
+
+        toast.success(res.message, {
+          position: "top-center",
+        });
+
+        return router.push(
+          `/workspaces/${workspaceId}/databases/${res.id}/jobs/${res.jobId}`,
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (error: any) {
+        const errorMessage = error.response
+          ? error.response.data.error
+          : error.message;
+
+        toast.error(errorMessage, {
+          position: "top-center",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
     },
-    [databases],
+    [workspaceId, router],
   );
 
   // Memoize animation variants
@@ -329,7 +365,7 @@ export default function CreateDatabaseForm() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="text-sm text-red-500 font-medium"
+                      className="text-xs text-red-500 font-medium"
                     >
                       {errors.dbName.message}
                     </motion.p>
@@ -392,7 +428,7 @@ export default function CreateDatabaseForm() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="text-sm text-red-500 font-medium"
+                      className="text-xs text-red-500 font-medium"
                     >
                       {errors.version.message}
                     </motion.p>
@@ -408,22 +444,32 @@ export default function CreateDatabaseForm() {
               >
                 <Button
                   onClick={handleSubmit(onSubmit)}
-                  disabled={!isValid}
+                  disabled={!isValid || isSubmitting}
                   className="w-full h-14 bg-brand hover:bg-brand/90 disabled:bg-brand/50 disabled:opacity-50 text-white shadow-lg hover:shadow-2xl transition-all duration-300 group text-base font-semibold relative overflow-hidden disabled:cursor-not-allowed"
                 >
-                  <motion.div
-                    className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20"
-                    initial={false}
-                    animate={{ x: ["-100%", "100%"] }}
-                    transition={{
-                      duration: 1.5,
-                      repeat: Infinity,
-                      repeatDelay: 0.5,
-                    }}
-                  />
-                  <Zap className="mr-2 w-5 h-5 relative z-10" />
-                  <span className="relative z-10">Create Database</span>
-                  <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" />
+                  {!isSubmitting && (
+                    <>
+                      <motion.div
+                        className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20"
+                        initial={false}
+                        animate={{ x: ["-100%", "100%"] }}
+                        transition={{
+                          duration: 1.5,
+                          repeat: Infinity,
+                          repeatDelay: 0.5,
+                        }}
+                      />
+                      <Zap className="mr-2 w-5 h-5 relative z-10" />
+                      <span className="relative z-10">Create Database</span>
+                      <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" />
+                    </>
+                  )}
+                  {isSubmitting && (
+                    <>
+                      <Loader2 className="mr-2 w-5 h-5 animate-spin" />
+                      <span>Creating...</span>
+                    </>
+                  )}
                 </Button>
               </motion.div>
             </motion.div>
