@@ -35,6 +35,18 @@ function generateSecurePassword(length: number = 32): string {
   return password;
 }
 
+function generateDbName(type: string): string {
+  const adjective = faker.word
+    .adjective()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  const noun = faker.word
+    .noun()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  return `${adjective}-${noun}-${type}-db`;
+}
+
 const docker = new Dockerode();
 
 const worker = new Worker(
@@ -49,11 +61,9 @@ const worker = new Worker(
     await logToDatabase(job, databaseId, "Starting database creation", "info");
     await job.updateProgress(10);
 
-    const userDbName = config.database?.trim();
-    const dbName =
-      type !== "redis" && !userDbName
-        ? faker.database.mongodbObjectId().slice(0, 12).toLowerCase()
-        : userDbName;
+    const userDbName =
+      config.database?.trim() || generateDbName(type as string);
+    const dbName = type !== "redis" ? userDbName : undefined;
 
     const image = `${type}:${version}`;
 

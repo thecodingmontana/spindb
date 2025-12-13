@@ -151,6 +151,9 @@ router.openapi(
           ...body,
           workspaceId,
           databaseId: dbRecord.id,
+          config: {
+            database: body.name,
+          },
         },
         {
           jobId,
