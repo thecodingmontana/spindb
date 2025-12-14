@@ -174,7 +174,7 @@ export default function CreateDatabaseForm() {
         });
 
         return router.push(
-          `/workspaces/${workspaceId}/databases/${res.id}/jobs/${res.jobId}`,
+          `/workspaces/${workspaceId}/console/databases/${res.id}/jobs/${res.jobId}/activity`,
         );
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (error: any) {

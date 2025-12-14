@@ -44,7 +44,7 @@ export default function SidebarContent({
             initial={{ opacity: 0, x: -10 }}
             transition={{ delay: 0.2 }}
           >
-            GoodsnCart
+            SpinDB
           </motion.h1>
         )}
       </motion.div>
