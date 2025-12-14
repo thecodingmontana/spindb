@@ -10,10 +10,12 @@ import {
 import DesktopSidebar from "./desktop-sidebar";
 import MobileSidebar from "./mobile-sidebar";
 import { usePathname, useRouter } from "next/navigation";
+import { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 
 interface Props {
   isOpen?: boolean;
   onClose?: () => void;
+  currentWorkspace: WorkspaceWithMembers;
 }
 
 export default function MainSidebar({ isOpen = false, onClose }: Props) {

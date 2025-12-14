@@ -1,16 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-// import { User } from "@repo/shared/types/index";
+import { User, WorkspaceWithRole } from "@repo/shared/types/index";
 import MainSidebar from "./navigations/main-sidebar";
-// import MainHeader from "./navigations/main-header";
+import { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
+import MainHeader from "./navigations/main-header";
 
 interface Props {
   children: React.ReactNode;
-  // user: User;
+  user: User;
+  workspaces: WorkspaceWithRole[];
+  currentWorkspace: WorkspaceWithMembers;
 }
 
-export default function ConsoleLayoutWrapper({ children }: Props) {
+export default function ConsoleLayoutWrapper({
+  children,
+  currentWorkspace,
+  user,
+  workspaces,
+}: Props) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -25,9 +33,9 @@ export default function ConsoleLayoutWrapper({ children }: Props) {
     return () => window.removeEventListener("resize", checkIsMobile);
   }, []);
 
-  // const toggleSidebar = () => {
-  //   setIsSidebarOpen(!isSidebarOpen);
-  // };
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen);
+  };
 
   const closeSidebar = () => {
     setIsSidebarOpen(false);
@@ -38,9 +46,15 @@ export default function ConsoleLayoutWrapper({ children }: Props) {
       <MainSidebar
         isOpen={isMobile ? isSidebarOpen : true}
         onClose={closeSidebar}
+        currentWorkspace={currentWorkspace}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        {/*<MainHeader onToggleSidebar={toggleSidebar} user={user} />*/}
+        <MainHeader
+          onToggleSidebar={toggleSidebar}
+          user={user}
+          workspace={currentWorkspace}
+          workspaces={workspaces}
+        />
         <div className="flex-1 overflow-hidden">{children}</div>
       </div>
     </main>
