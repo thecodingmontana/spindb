@@ -57,3 +57,24 @@ export const database_backup_status_enum = pgEnum(
   "database_backup_status",
   enumToPgEnum(DATABASE_BACKUP_STATUS),
 );
+
+export enum JOB_STATUS {
+  PENDING = "pending",
+  RUNNING = "running",
+  COMPLETED = "completed",
+  FAILED = "failed",
+  CANCELLED = "cancelled",
+}
+
+export const job_status_enum = pgEnum("job_status", enumToPgEnum(JOB_STATUS));
+
+export enum JOB_TYPE {
+  DATABASE_CREATE = "database_create",
+  DATABASE_START = "database_start",
+  DATABASE_STOP = "database_stop",
+  DATABASE_DELETE = "database_delete",
+  BACKUP_CREATE = "backup_create",
+  BACKUP_RESTORE = "backup_restore",
+}
+
+export const job_type_enum = pgEnum("job_type", enumToPgEnum(JOB_TYPE));

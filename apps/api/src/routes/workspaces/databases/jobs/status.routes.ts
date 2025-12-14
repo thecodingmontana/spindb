@@ -1,4 +1,5 @@
-// src/routes/databases/status/[databaseId].ts
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
@@ -11,7 +12,7 @@ import {
   getReturnValue,
   getFailedReason,
 } from "@/lib/job-utils";
-import { DATABASE_STATUS } from "@/database/schema";
+import { JOB_STATUS } from "@/database/schema";
 
 const router = createRouter();
 
@@ -23,22 +24,26 @@ interface DatabaseLog {
   timestamp: string;
 }
 
-interface DatabaseStatusResponse {
-  databaseId: string;
-  jobId: string | null;
+interface JobStatusResponse {
+  jobId: string;
+  databaseId: string | null;
+  type: string;
   status: string;
   progress?: number;
   result?: unknown;
   error?: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
   logs: DatabaseLog[];
+  metadata?: Record<string, any>;
 }
 
 router.openapi(
   createRoute({
     method: "get",
     path: "",
-    tags: ["Databases", "Workspace", "Jobs"],
-    summary: "Get database status and creation logs",
+    tags: ["Jobs", "Workspace"],
+    summary: "Get job status and logs",
     request: {
       params: z.object({
         jobId: z.string().min(16, "Job ID is required"),
@@ -48,12 +53,15 @@ router.openapi(
     responses: {
       [HttpStatusCodes.OK]: jsonContent(
         z.object({
-          databaseId: z.string(),
-          jobId: z.string().optional().nullable(),
+          jobId: z.string(),
+          databaseId: z.string().nullable(),
+          type: z.string(),
           status: z.string(),
           progress: z.number().optional(),
           result: z.any().optional(),
           error: z.string().optional().nullable(),
+          startedAt: z.string().nullable(),
+          completedAt: z.string().nullable(),
           logs: z.array(
             z.object({
               id: z.string(),
@@ -62,16 +70,17 @@ router.openapi(
               timestamp: z.string(),
             }),
           ),
+          metadata: z.record(z.string(), z.any()).optional(),
         }),
-        "Database status with logs",
+        "Job status with logs",
       ),
       [HttpStatusCodes.FORBIDDEN]: jsonContent(
         z.object({ error: z.string() }),
-        "Not authorized to access this database",
+        "Not authorized to access this job",
       ),
       [HttpStatusCodes.NOT_FOUND]: jsonContent(
         z.object({ error: z.string() }),
-        "Database not found",
+        "Job not found",
       ),
       [HttpStatusCodes.INTERNAL_SERVER_ERROR]: jsonContent(
         z.object({ error: z.string() }),
@@ -83,77 +92,115 @@ router.openapi(
     const { jobId, workspaceId } = c.req.valid("param");
 
     try {
-      // Fetch database record
-      const [dbRecord] = await db
-        .select()
-        .from(tables.database)
-        .where(
-          and(
-            eq(tables.database.job_id, jobId),
-            eq(tables.database.workspace_id, workspaceId),
-          ),
-        );
+      // Fetch job record
+      const jobRecord = await db.query.job.findFirst({
+        where: and(
+          eq(tables.job.id, jobId),
+          eq(tables.job.workspace_id, workspaceId),
+        ),
+      });
 
-      if (!dbRecord) {
+      if (!jobRecord) {
         return c.json(
-          { error: "Database not found or not authorized" },
+          { error: "Job not found or not authorized" },
           HttpStatusCodes.FORBIDDEN,
         );
       }
 
-      // Fetch logs from database (always available)
-      const dbLogs = await db
-        .select({
-          id: tables.database_logs.id,
-          message: tables.database_logs.message,
-          level: tables.database_logs.level,
-          timestamp: tables.database_logs.created_at,
-        })
-        .from(tables.database_logs)
-        .where(eq(tables.database_logs.database_id, dbRecord.id))
-        .orderBy(tables.database_logs.created_at);
-
-      // Format logs for response
-      const logs: DatabaseLog[] = dbLogs.map((log) => ({
-        id: log.id,
-        message: log.message,
-        level: log.level,
-        timestamp: log.timestamp?.toISOString() || new Date().toISOString(),
-      }));
-
-      // Initialize response data with database status
-      let jobStatus: string = dbRecord.status;
+      // Initialize response data with job record
+      let jobStatus = jobRecord.status;
       let progress = 0;
-      let error: string | null = null;
-      let result: unknown = undefined;
+      let error: string | null = jobRecord.error_message ?? null;
+      let result: unknown = jobRecord.result ?? undefined;
+      const logs: DatabaseLog[] = [];
 
-      // If there's a job_id, try to get additional info from BullMQ
-      if (dbRecord.job_id) {
+      // If job is associated with a database, fetch database logs
+      if (jobRecord.database_id) {
+        const dbLogs = await db
+          .select({
+            id: tables.database_logs.id,
+            message: tables.database_logs.message,
+            level: tables.database_logs.level,
+            timestamp: tables.database_logs.created_at,
+          })
+          .from(tables.database_logs)
+          .where(eq(tables.database_logs.database_id, jobRecord.database_id))
+          .orderBy(tables.database_logs.created_at);
+
+        logs.push(
+          ...dbLogs.map((log) => ({
+            id: log.id,
+            message: log.message,
+            level: log.level,
+            timestamp: log.timestamp?.toISOString() || new Date().toISOString(),
+          })),
+        );
+      }
+
+      // Try to get additional real-time info from BullMQ if job is still in queue
+      const queueJobId = jobRecord.metadata?.queueJobId;
+      if (
+        queueJobId &&
+        [JOB_STATUS.PENDING, JOB_STATUS.RUNNING].includes(jobStatus)
+      ) {
         try {
-          const job = await databaseQueue.getJob(dbRecord.job_id);
+          const queueJob = await databaseQueue.getJob(queueJobId);
 
-          if (job) {
-            const state = await job.getState();
+          if (queueJob) {
+            const state = await queueJob.getState();
 
-            // Map BullMQ states to our status, fallback to database status
-            const validStates = Object.values(DATABASE_STATUS) as string[];
-            jobStatus = validStates.includes(state) ? state : dbRecord.status;
+            // Get real-time progress
+            progress =
+              typeof queueJob.progress === "number" ? queueJob.progress : 0;
 
-            progress = typeof job.progress === "number" ? job.progress : 0;
+            // Map BullMQ state to our job status (properly typed)
+            type BullMQState =
+              | "waiting"
+              | "active"
+              | "completed"
+              | "failed"
+              | "delayed"
+              | "paused";
+            const stateToStatus: Record<
+              BullMQState,
+              (typeof JOB_STATUS)[keyof typeof JOB_STATUS]
+            > = {
+              waiting: JOB_STATUS.PENDING,
+              active: JOB_STATUS.RUNNING,
+              completed: JOB_STATUS.COMPLETED,
+              failed: JOB_STATUS.FAILED,
+              delayed: JOB_STATUS.PENDING,
+              paused: JOB_STATUS.PENDING,
+            };
 
-            if (state === "completed") {
-              result = getReturnValue(job);
+            // Update status from queue if different
+            const mappedStatus = stateToStatus[state as BullMQState];
+            if (mappedStatus && mappedStatus !== jobStatus) {
+              jobStatus = mappedStatus;
+
+              // Update job record if status changed (async, don't wait)
+              db.update(tables.job)
+                .set({ status: mappedStatus })
+                .where(eq(tables.job.id, jobId))
+                .catch((err) =>
+                  console.error("Failed to update job status:", err),
+                );
             }
 
-            if (state === "failed") {
-              const failedReason = getFailedReason(job);
+            // Get result if completed
+            if (state === "completed" && !result) {
+              result = getReturnValue(queueJob);
+            }
+
+            // Get error if failed
+            if (state === "failed" && !error) {
+              const failedReason = getFailedReason(queueJob);
               error = failedReason ?? null;
             }
 
-            // Optionally merge BullMQ logs (if they contain additional info)
-            const bullmqLogs = await getLogsSafely(job);
+            // Optionally add BullMQ logs that aren't in database yet
+            const bullmqLogs = await getLogsSafely(queueJob);
             if (bullmqLogs.length > 0) {
-              // Add BullMQ logs that aren't already in database logs
               const dbLogMessages = new Set(logs.map((l) => l.message));
               bullmqLogs.forEach((bullmqLog, index) => {
                 if (!dbLogMessages.has(bullmqLog)) {
@@ -167,44 +214,59 @@ router.openapi(
               });
             }
           } else {
-            // Job not found in BullMQ but database exists
-            if (logs.length === 0) {
-              logs.push({
-                id: "system-1",
-                message: "Job not found in queue (may have been cleaned up)",
-                level: "warning",
-                timestamp: new Date().toISOString(),
-              });
+            // Queue job not found but job record exists
+            // This is normal for completed/failed jobs that have been cleaned up
+            if (
+              jobStatus === JOB_STATUS.RUNNING ||
+              jobStatus === JOB_STATUS.PENDING
+            ) {
+              // If job was supposed to be running, mark as failed
+              jobStatus = JOB_STATUS.FAILED;
+              error = "Job not found in queue (may have been terminated)";
+
+              // Update job record
+              await db
+                .update(tables.job)
+                .set({
+                  status: JOB_STATUS.FAILED,
+                  error_message: error,
+                  completed_at: new Date(),
+                })
+                .where(eq(tables.job.id, jobId));
             }
           }
-        } catch (jobError) {
-          console.error(
-            `Error fetching BullMQ job ${dbRecord.job_id}:`,
-            jobError,
-          );
+        } catch (queueError) {
+          console.error(`Error fetching BullMQ job ${queueJobId}:`, queueError);
           // Continue with database status if BullMQ query fails
         }
       }
 
-      // Build response based on status
-      const response: DatabaseStatusResponse = {
-        databaseId: dbRecord.id,
-        jobId: dbRecord.job_id ?? null,
+      // Calculate progress for completed/failed jobs
+      if (jobStatus === JOB_STATUS.COMPLETED) {
+        progress = 100;
+      } else if (jobStatus === JOB_STATUS.FAILED) {
+        // Keep the last known progress
+        progress = 0;
+      }
+
+      // Build response
+      const response: JobStatusResponse = {
+        jobId: jobRecord.id,
+        databaseId: jobRecord.database_id,
+        type: jobRecord.type,
         status: jobStatus,
+        startedAt: jobRecord.started_at?.toISOString() ?? null,
+        completedAt: jobRecord.completed_at?.toISOString() ?? null,
         logs,
       };
 
       // Add progress for active jobs
-      if (
-        ["waiting", "active", "delayed", "paused", "creating"].includes(
-          jobStatus,
-        )
-      ) {
+      if ([JOB_STATUS.PENDING, JOB_STATUS.RUNNING].includes(jobStatus)) {
         response.progress = progress;
       }
 
       // Add result for completed jobs
-      if (jobStatus === "completed" || jobStatus === DATABASE_STATUS.RUNNING) {
+      if (jobStatus === JOB_STATUS.COMPLETED) {
         response.progress = 100;
         if (result) {
           response.result = result;
@@ -212,14 +274,19 @@ router.openapi(
       }
 
       // Add error for failed jobs
-      if (jobStatus === "failed" || jobStatus === DATABASE_STATUS.FAILED) {
+      if (jobStatus === JOB_STATUS.FAILED) {
         response.error = error;
+      }
+
+      // Add metadata
+      if (jobRecord.metadata) {
+        response.metadata = jobRecord.metadata as Record<string, any>;
       }
 
       return c.json(response, HttpStatusCodes.OK);
     } catch (err) {
       console.error(
-        `Error fetching database status for job: ${jobId}:`,
+        `Error fetching job status for job: ${jobId}:`,
         (err as Error).message ?? err,
       );
       return c.json(

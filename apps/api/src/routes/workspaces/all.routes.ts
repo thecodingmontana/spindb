@@ -17,10 +17,24 @@ router.openapi(
     tags: ["Workspace"],
     summary: "Get user workspaces",
     description:
-      "Retrieve all workspaces associated with a specific user, including workspaces they own and workspaces where they are a member. Returns unique workspaces with user role information (OWNER or member roles) and deduplicates workspaces where the user has multiple relationships.",
+      "Retrieve all workspaces associated with a specific user, including workspaces they own and workspaces where they are a member. Returns unique workspaces with user role information (OWNER or member roles) and deduplicates workspaces where the user has multiple relationships. Supports pagination via limit and offset parameters.",
     request: {
       params: z.object({
         userId: z.string().min(16, "User ID is required"),
+      }),
+      query: z.object({
+        limit: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative().max(100)),
+        offset: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative()),
       }),
     },
     responses: {
@@ -39,6 +53,11 @@ router.openapi(
               role: z.string(),
             }),
           ),
+          pagination: z.object({
+            limit: z.number(),
+            offset: z.number(),
+            total: z.number(),
+          }),
         }),
         "Successfully fetched workspaces",
       ),
@@ -55,6 +74,7 @@ router.openapi(
   async (c) => {
     try {
       const { userId } = c.req.valid("param");
+      const { limit, offset } = c.req.valid("query");
 
       const ownedWorkspaces = await db.query.workspace.findMany({
         where: (s, { eq }) => eq(s.owner_id, userId),
@@ -97,14 +117,26 @@ router.openapi(
         }));
 
       const allWorkspaces = [...ownedWithRole, ...memberWorkspacesWithRole];
+
       const uniqueWorkspaces = Array.from(
         new Map(allWorkspaces.map((s) => [s.id, s])).values(),
       );
 
+      const total = uniqueWorkspaces.length;
+      const paginatedWorkspaces =
+        limit === 0
+          ? uniqueWorkspaces
+          : uniqueWorkspaces.slice(offset, offset + limit);
+
       return c.json(
         {
           message: "Successfully fetched all users workspaces!",
-          workspaces: uniqueWorkspaces,
+          workspaces: paginatedWorkspaces,
+          pagination: {
+            limit,
+            offset,
+            total,
+          },
         },
         HttpStatusCodes.OK,
       );

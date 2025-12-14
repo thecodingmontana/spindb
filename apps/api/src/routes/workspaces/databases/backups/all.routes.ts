@@ -2,7 +2,7 @@ import { db } from "@/database/db";
 import { database_backup } from "@/database/schema";
 import { createRouter } from "@/lib/create-app";
 import { getErrorMessage, verifyDatabaseAccess } from "@/lib/database-helpers";
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import {
   DatabaseBackupListResponseSchema,
   DatabaseIdParamSchema,
@@ -22,10 +22,30 @@ router.openapi(
     summary: "List database backups",
     request: {
       params: DatabaseIdParamSchema,
+      query: z.object({
+        limit: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative().max(100)),
+        offset: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative()),
+      }),
     },
     responses: {
       [HttpStatusCodes.OK]: jsonContent(
-        DatabaseBackupListResponseSchema,
+        DatabaseBackupListResponseSchema.extend({
+          pagination: z.object({
+            limit: z.number(),
+            offset: z.number(),
+            total: z.number(),
+          }),
+        }),
         "List of backups",
       ),
       [HttpStatusCodes.FORBIDDEN]: jsonContent(
@@ -40,6 +60,7 @@ router.openapi(
   }),
   async (c) => {
     const { databaseId, workspaceId } = c.req.valid("param");
+    const { limit, offset } = c.req.valid("query");
     const userId = c.get("user")?.id;
 
     try {
@@ -56,16 +77,29 @@ router.openapi(
         );
       }
 
-      const backups = await db
+      const allBackups = await db
         .select()
         .from(database_backup)
         .where(eq(database_backup.database_id, databaseId))
         .orderBy(desc(database_backup.created_at));
 
-      return c.json({ backups }, HttpStatusCodes.OK);
+      const total = allBackups.length;
+      const backups =
+        limit === 0 ? allBackups : allBackups.slice(offset, offset + limit);
+
+      return c.json(
+        {
+          backups,
+          pagination: {
+            limit,
+            offset,
+            total,
+          },
+        },
+        HttpStatusCodes.OK,
+      );
     } catch (error) {
       console.error("[ListBackups] Error:", error);
-
       return c.json(
         { error: `Failed to list backups: ${getErrorMessage(error)}` },
         HttpStatusCodes.INTERNAL_SERVER_ERROR,

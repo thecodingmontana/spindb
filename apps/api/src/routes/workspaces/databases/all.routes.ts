@@ -1,6 +1,6 @@
 // src/routes/databases/all.routes.ts
 import { createRouter } from "@/lib/create-app";
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
 import { db } from "@/database/db";
@@ -20,10 +20,30 @@ router.openapi(
     summary: "List all databases in workspace",
     request: {
       params: WorkspaceIdParamSchema,
+      query: z.object({
+        limit: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative().max(100)),
+        offset: z
+          .string()
+          .optional()
+          .default("0")
+          .transform(Number)
+          .pipe(z.number().int().nonnegative()),
+      }),
     },
     responses: {
       [HttpStatusCodes.OK]: jsonContent(
-        DatabaseListResponseSchema,
+        DatabaseListResponseSchema.extend({
+          pagination: z.object({
+            limit: z.number(),
+            offset: z.number(),
+            total: z.number(),
+          }),
+        }),
         "List of databases in the workspace",
       ),
       [HttpStatusCodes.FORBIDDEN]: jsonContent(
@@ -38,6 +58,7 @@ router.openapi(
   }),
   async (c) => {
     const { workspaceId } = c.req.valid("param");
+    const { limit, offset } = c.req.valid("query");
     const userId = c.get("user")?.id;
 
     try {
@@ -57,25 +78,32 @@ router.openapi(
       }
 
       // Get all databases in the workspace
-      const databases = await db
+      const allDatabases = await db
         .select()
         .from(database)
         .where(eq(database.workspace_id, workspaceId))
         .orderBy(desc(database.created_at));
 
+      const total = allDatabases.length;
+      const databases =
+        limit === 0 ? allDatabases : allDatabases.slice(offset, offset + limit);
+
       return c.json(
         {
           databases,
           message: "Successfully retrieved all workspace databases",
+          pagination: {
+            limit,
+            offset,
+            total,
+          },
         },
         HttpStatusCodes.OK,
       );
     } catch (error) {
       console.error("[ListDatabases] Error:", error);
-
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error occurred";
-
       return c.json(
         { error: `Failed to list databases: ${errorMessage}` },
         HttpStatusCodes.INTERNAL_SERVER_ERROR,

@@ -9,8 +9,11 @@ import { db } from "@/database/db";
 import {
   database,
   workspace_members,
+  job,
   DATABASE_STATUS,
   DATABASE_TYPE,
+  JOB_STATUS,
+  JOB_TYPE,
 } from "@/database/schema";
 import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import {
@@ -33,8 +36,12 @@ function mapToDatabaseType(
   return typeMap[type];
 }
 
-// Cleanup function to update database status and cancel job on failure
-async function cleanupOnError(databaseId: string, jobId?: string) {
+// Cleanup function to update database status, job status, and cancel queue job on failure
+async function cleanupOnError(
+  databaseId: string,
+  jobRecordId: string,
+  queueJobId?: string,
+) {
   try {
     // Update database status to failed
     await db
@@ -42,20 +49,35 @@ async function cleanupOnError(databaseId: string, jobId?: string) {
       .set({ status: DATABASE_STATUS.FAILED })
       .where(eq(database.id, databaseId));
 
+    // Update job record status to failed
+    await db
+      .update(job)
+      .set({
+        status: JOB_STATUS.FAILED,
+        completed_at: new Date(),
+        error_message: "Job initialization failed",
+      })
+      .where(eq(job.id, jobRecordId));
+
     // Try to remove the job from queue if it exists
-    if (jobId) {
+    if (queueJobId) {
       try {
-        const job = await databaseQueue.getJob(jobId);
-        if (job) {
-          await job.remove();
-          console.log(`[Cleanup] Removed job ${jobId} from queue`);
+        const queueJob = await databaseQueue.getJob(queueJobId);
+        if (queueJob) {
+          await queueJob.remove();
+          console.log(`[Cleanup] Removed queue job ${queueJobId}`);
         }
       } catch (jobError) {
-        console.error(`[Cleanup] Failed to remove job ${jobId}:`, jobError);
+        console.error(
+          `[Cleanup] Failed to remove queue job ${queueJobId}:`,
+          jobError,
+        );
       }
     }
 
-    console.log(`[Cleanup] Marked database ${databaseId} as failed`);
+    console.log(
+      `[Cleanup] Marked database ${databaseId} and job ${jobRecordId} as failed`,
+    );
   } catch (cleanupError) {
     console.error(
       `[Cleanup] Failed to cleanup database ${databaseId}:`,
@@ -102,7 +124,8 @@ router.openapi(
     const userId = c.get("user")?.id;
 
     let dbRecord: { id: string } | null = null;
-    let jobId: string | null = null;
+    let jobRecord: { id: string } | null = null;
+    let queueJobId: string | null = null;
 
     try {
       // Verify user has access to workspace
@@ -137,22 +160,41 @@ router.openapi(
 
       dbRecord = createdDbRecord;
 
-      // Generate job ID
-      jobId = `db-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      // Create job record
+      const [createdJobRecord] = await db
+        .insert(job)
+        .values({
+          workspace_id: workspaceId,
+          database_id: dbRecord.id,
+          type: JOB_TYPE.DATABASE_CREATE,
+          status: JOB_STATUS.PENDING,
+          metadata: {
+            databaseType: body.type,
+            version: body.version || "latest",
+            name: body.name,
+          },
+        })
+        .returning();
 
-      // Add job to queue with database ID
+      jobRecord = createdJobRecord;
+
+      // Generate queue job ID
+      queueJobId = `db-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+      // Add job to queue with database ID and job record ID
       await databaseQueue.add(
         "create-database",
         {
           ...body,
           workspaceId,
           databaseId: dbRecord.id,
+          jobRecordId: jobRecord.id,
           config: {
             database: body.name,
           },
         },
         {
-          jobId,
+          jobId: queueJobId,
           attempts: 4,
           backoff: {
             type: "exponential",
@@ -161,28 +203,39 @@ router.openapi(
         },
       );
 
-      // Update job_id in database record
+      // Update job record with queue job ID and mark as running
       await db
-        .update(database)
-        .set({ job_id: jobId })
-        .where(eq(database.id, dbRecord.id));
+        .update(job)
+        .set({
+          status: JOB_STATUS.RUNNING,
+          started_at: new Date(),
+          metadata: {
+            ...createdJobRecord.metadata,
+            queueJobId,
+          },
+        })
+        .where(eq(job.id, jobRecord.id));
 
       return c.json(
         {
           id: dbRecord.id,
-          jobId,
+          jobId: jobRecord.id,
           status: "creating",
           message: "Database creation started",
-          statusUrl: `/api/databases/status/${jobId}`,
+          statusUrl: `/api/jobs/${jobRecord.id}`,
         },
         HttpStatusCodes.ACCEPTED,
       );
     } catch (error) {
       console.error("[CreateDatabase] Error:", error);
 
-      // Cleanup if we created a database record
-      if (dbRecord?.id) {
-        await cleanupOnError(dbRecord.id, jobId ?? undefined);
+      // Cleanup if we created a database record and job record
+      if (dbRecord?.id && jobRecord?.id) {
+        await cleanupOnError(
+          dbRecord.id,
+          jobRecord.id,
+          queueJobId ?? undefined,
+        );
       }
 
       const errorMessage =

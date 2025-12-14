@@ -10,7 +10,7 @@ import { env } from "./env";
 import { eq } from "drizzle-orm";
 import { generateAllConnectionStrings } from "./lib/connection-strings";
 import { db, tables } from "./database/db";
-import { DATABASE_STATUS } from "./database/schema";
+import { DATABASE_STATUS, JOB_STATUS } from "./database/schema";
 import { logToDatabase } from "./lib/job-utils";
 
 // Generate a cryptographically secure password (URL-safe, no special characters)
@@ -52,10 +52,20 @@ const docker = new Dockerode();
 const worker = new Worker(
   "database-creation",
   async (job) => {
-    const { type, version = "latest", config = {}, databaseId } = job.data;
+    const {
+      type,
+      version = "latest",
+      config = {},
+      databaseId,
+      jobRecordId,
+    } = job.data;
 
     if (!databaseId) {
       throw new Error("databaseId is required");
+    }
+
+    if (!jobRecordId) {
+      throw new Error("jobRecordId is required");
     }
 
     await logToDatabase(job, databaseId, "Starting database creation", "info");
@@ -188,6 +198,19 @@ const worker = new Worker(
 
     const connectionStrings = generateAllConnectionStrings(connectionConfig);
 
+    const result = {
+      id: container.id,
+      type,
+      version,
+      port: hostPort,
+      databaseName: type === "redis" ? null : dbName || null,
+      user: defaultUser || null,
+      password: defaultPassword || null,
+      connectionString: connectionStrings.local,
+      remoteConnectionString: connectionStrings.remote,
+      message: "Database created and started",
+    };
+
     // Update database record
     await db
       .update(tables.database)
@@ -203,6 +226,16 @@ const worker = new Worker(
       })
       .where(eq(tables.database.id, databaseId));
 
+    // Update job record
+    await db
+      .update(tables.job)
+      .set({
+        status: JOB_STATUS.COMPLETED,
+        completed_at: new Date(),
+        result: result,
+      })
+      .where(eq(tables.job.id, jobRecordId));
+
     await job.updateProgress(100);
     await logToDatabase(
       job,
@@ -211,18 +244,7 @@ const worker = new Worker(
       "info",
     );
 
-    return {
-      id: container.id,
-      type,
-      version,
-      port: hostPort,
-      databaseName: type === "redis" ? null : dbName || null,
-      user: defaultUser || null,
-      password: defaultPassword || null,
-      connectionString: connectionStrings.local,
-      remoteConnectionString: connectionStrings.remote,
-      message: "Database created and started",
-    };
+    return result;
   },
   {
     connection: new Redis({
@@ -259,6 +281,18 @@ worker.on("failed", async (job, err) => {
       .update(tables.database)
       .set({ status: DATABASE_STATUS.FAILED })
       .where(eq(tables.database.id, job.data.databaseId));
+  }
+
+  if (job?.data?.jobRecordId) {
+    // Update job record status
+    await db
+      .update(tables.job)
+      .set({
+        status: JOB_STATUS.FAILED,
+        completed_at: new Date(),
+        error_message: err.message,
+      })
+      .where(eq(tables.job.id, job.data.jobRecordId));
   }
 });
 
