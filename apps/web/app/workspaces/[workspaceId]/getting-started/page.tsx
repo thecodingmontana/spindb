@@ -1,9 +1,9 @@
 import OnboardingUser from "@/components/onboarding/onboarding-user";
 import CreateDatabaseForm from "@/components/workspace/getting-started/create-database-form";
 import { getServerSession } from "@/lib/auth";
+import { getWorkspaceDatabasesServerQuery } from "@/lib/queries/databases";
 import {
   getWorkspaceServerQuery,
-  getWorkspaceDatabasesServerQuery,
   getWorkspacesServerQuery,
 } from "@/lib/queries/workspaces";
 import BackgroundPattern from "@repo/ui/svgs/background-pattern";
@@ -49,7 +49,9 @@ const getGetstartedData = cache(async (workspaceId: string) => {
 
   // Fetch user workspaces first
   const workspaces = await queryClient.fetchQuery(
-    getWorkspacesServerQuery(session.user_id, cookieHeader),
+    getWorkspacesServerQuery(session.user_id, cookieHeader, {
+      limit: 1,
+    }),
   );
 
   // Fetch workspace info
@@ -73,7 +75,9 @@ const getGetstartedData = cache(async (workspaceId: string) => {
 
   // If workspace exists, fetch databases for the workspace
   const databases = await queryClient.fetchQuery(
-    getWorkspaceDatabasesServerQuery(workspaceId, cookieHeader),
+    getWorkspaceDatabasesServerQuery(workspaceId, cookieHeader, {
+      limit: 1,
+    }),
   );
 
   queryClient.setQueryData(["session"], session);

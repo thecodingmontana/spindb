@@ -1,8 +1,5 @@
 import { getServerSession } from "@/lib/auth";
-import {
-  getWorkspacesServerQuery,
-  getWorkspaceDatabasesServerQuery,
-} from "@/lib/queries/workspaces";
+import { getWorkspacesServerQuery } from "@/lib/queries/workspaces";
 import { UserRole } from "@repo/db/schema/enums";
 import {
   dehydrate,
@@ -15,6 +12,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import BackgroundPattern from "@repo/ui/svgs/background-pattern";
 import OnboardingWrapper from "@/components/onboarding/onboarding-wrapper";
+import { getWorkspaceDatabasesServerQuery } from "@/lib/queries/databases";
 
 const getSessionData = cache(async () => {
   const cookieStore = await cookies();
@@ -42,7 +40,9 @@ const getOnboardingData = cache(async () => {
     },
   });
   const workspaces = await queryClient.fetchQuery(
-    getWorkspacesServerQuery(session.user_id, cookieHeader),
+    getWorkspacesServerQuery(session.user_id, cookieHeader, {
+      limit: 1,
+    }),
   );
   queryClient.setQueryData(["session"], session);
   return { session, workspaces, queryClient, user, cookieHeader };
@@ -80,7 +80,9 @@ export default async function OnboardingPage() {
       const targetWorkspace = workspaces[0];
       if (targetWorkspace) {
         const databases = await queryClient.fetchQuery(
-          getWorkspaceDatabasesServerQuery(targetWorkspace.id, cookieHeader),
+          getWorkspaceDatabasesServerQuery(targetWorkspace.id, cookieHeader, {
+            limit: 1,
+          }),
         );
 
         if (Array.isArray(databases) && databases.length === 1) {
@@ -99,7 +101,9 @@ export default async function OnboardingPage() {
     // If there is an owned workspace, use existing logic
     if (ownedWorkspace) {
       const databases = await queryClient.fetchQuery(
-        getWorkspaceDatabasesServerQuery(ownedWorkspace.id, cookieHeader),
+        getWorkspaceDatabasesServerQuery(ownedWorkspace.id, cookieHeader, {
+          limit: 1,
+        }),
       );
 
       if (Array.isArray(databases) && databases.length === 1) {

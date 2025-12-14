@@ -1,6 +1,8 @@
 CREATE TYPE "public"."database_backup_status" AS ENUM('inprogress', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."database_status" AS ENUM('creating', 'running', 'stopped', 'failed');--> statement-breakpoint
 CREATE TYPE "public"."database_type" AS ENUM('postgres', 'mysql', 'mongodb', 'redis');--> statement-breakpoint
+CREATE TYPE "public"."job_status" AS ENUM('pending', 'running', 'completed', 'failed', 'cancelled');--> statement-breakpoint
+CREATE TYPE "public"."job_type" AS ENUM('database_create', 'database_start', 'database_stop', 'database_delete', 'backup_create', 'backup_restore');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('owner', 'collaborator', 'guest');--> statement-breakpoint
 CREATE TABLE "app_workspace" (
 	"id" varchar(16) PRIMARY KEY NOT NULL,
@@ -128,7 +130,6 @@ CREATE TABLE "app_database" (
 	"password" text,
 	"connection_string" text,
 	"remote_connection_string" text,
-	"job_id" text,
 	"status" "database_status" DEFAULT 'creating' NOT NULL,
 	"metrics" json,
 	"created_at" timestamp (3) with time zone DEFAULT now() NOT NULL,
@@ -157,6 +158,21 @@ CREATE TABLE "app_database_logs" (
 	"updated_at" timestamp (3) with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "app_job" (
+	"id" varchar(16) PRIMARY KEY NOT NULL,
+	"workspace_id" varchar(16) NOT NULL,
+	"database_id" varchar(16),
+	"type" "job_type" NOT NULL,
+	"status" "job_status" DEFAULT 'pending' NOT NULL,
+	"metadata" json,
+	"result" json,
+	"error_message" text,
+	"started_at" timestamp,
+	"completed_at" timestamp,
+	"created_at" timestamp (3) with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp (3) with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 ALTER TABLE "app_workspace" ADD CONSTRAINT "app_workspace_owner_id_app_user_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."app_user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_workspace_members" ADD CONSTRAINT "app_workspace_members_user_id_app_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."app_user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_workspace_members" ADD CONSTRAINT "app_workspace_members_workspace_id_app_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."app_workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -167,6 +183,8 @@ ALTER TABLE "app_session" ADD CONSTRAINT "app_session_user_id_app_user_id_fk" FO
 ALTER TABLE "app_database" ADD CONSTRAINT "app_database_workspace_id_app_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."app_workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_database_backup" ADD CONSTRAINT "app_database_backup_database_id_app_database_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."app_database"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "app_database_logs" ADD CONSTRAINT "app_database_logs_database_id_app_database_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."app_database"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app_job" ADD CONSTRAINT "app_job_workspace_id_app_workspace_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."app_workspace"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app_job" ADD CONSTRAINT "app_job_database_id_app_database_id_fk" FOREIGN KEY ("database_id") REFERENCES "public"."app_database"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "workspace_owner_idx" ON "app_workspace" USING btree ("owner_id");--> statement-breakpoint
 CREATE INDEX "admin_email_index" ON "app_admin" USING btree ("email");--> statement-breakpoint
 CREATE INDEX "email_index" ON "app_user" USING btree ("email");--> statement-breakpoint
@@ -175,4 +193,9 @@ CREATE INDEX "database_status_idx" ON "app_database" USING btree ("status");--> 
 CREATE INDEX "backup_database_idx" ON "app_database_backup" USING btree ("database_id");--> statement-breakpoint
 CREATE INDEX "backup_status_idx" ON "app_database_backup" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "database_logs_database_idx" ON "app_database_logs" USING btree ("database_id");--> statement-breakpoint
-CREATE INDEX "database_logs_created_at_idx" ON "app_database_logs" USING btree ("created_at");
+CREATE INDEX "database_logs_created_at_idx" ON "app_database_logs" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "job_workspace_idx" ON "app_job" USING btree ("workspace_id");--> statement-breakpoint
+CREATE INDEX "job_database_idx" ON "app_job" USING btree ("database_id");--> statement-breakpoint
+CREATE INDEX "job_status_idx" ON "app_job" USING btree ("status");--> statement-breakpoint
+CREATE INDEX "job_type_idx" ON "app_job" USING btree ("type");--> statement-breakpoint
+CREATE INDEX "job_created_at_idx" ON "app_job" USING btree ("created_at");

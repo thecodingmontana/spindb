@@ -1,7 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import api from "../api";
 import { WorkspaceInfoSuccessResponse } from "@repo/shared/zod-schema/workspaces";
-import { WorkspaceDatabaseListResponseSchema } from "@repo/shared/zod-schema/databases";
 import { WorkspaceWithRole } from "@repo/shared/types/index";
 
 export interface WorkspacesResponse {
@@ -9,13 +8,18 @@ export interface WorkspacesResponse {
   message: string;
 }
 
-export const getWorkspacesQuery = (userId: string) =>
+export const getWorkspacesQuery = (
+  userId: string,
+  query: {
+    limit: number;
+  },
+) =>
   queryOptions({
     queryKey: ["workspaces", userId] as const,
     queryFn: async () => {
       try {
         const res = await api.get<WorkspacesResponse>(
-          `/workspaces/${userId}/all`,
+          `/workspaces/${userId}/all?limit=${query.limit}`,
         );
 
         if (!res.data?.workspaces) {
@@ -34,13 +38,16 @@ export const getWorkspacesQuery = (userId: string) =>
 export const getWorkspacesServerQuery = (
   userId: string,
   cookieHeader: string,
+  query: {
+    limit: number;
+  },
 ) =>
   queryOptions({
     queryKey: ["workspaces", userId] as const,
     queryFn: async () => {
       try {
         const res = await api.get<WorkspacesResponse>(
-          `/workspaces/${userId}/all`,
+          `/workspaces/${userId}/all?limit=${query.limit}`,
           {
             headers: { Cookie: cookieHeader },
           },
@@ -53,34 +60,6 @@ export const getWorkspacesServerQuery = (
         return res.data?.workspaces;
       } catch (error) {
         console.error("Error fetching workspaces (server):", error);
-        return [];
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
-export const getWorkspaceDatabasesServerQuery = (
-  workspaceId: string,
-  cookieHeader: string,
-) =>
-  queryOptions({
-    queryKey: ["workspace-databases", workspaceId] as const,
-    queryFn: async () => {
-      try {
-        const res = await api.get<WorkspaceDatabaseListResponseSchema>(
-          `/workspaces/${workspaceId}/databases/all`,
-          {
-            headers: { Cookie: cookieHeader },
-          },
-        );
-
-        if (!res.data?.databases) {
-          return [];
-        }
-
-        return res.data?.databases;
-      } catch (error) {
-        console.error("Error fetching workspace databases (server):", error);
         return [];
       }
     },
