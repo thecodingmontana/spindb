@@ -68,7 +68,7 @@ export const getWorkspaceDatabasesServerQuery = (
     queryFn: async () => {
       try {
         const res = await api.get<WorkspaceDatabaseListResponseSchema>(
-          `/databases/${workspaceId}/all`,
+          `/workspaces/${workspaceId}/databases/all`,
           {
             headers: { Cookie: cookieHeader },
           },

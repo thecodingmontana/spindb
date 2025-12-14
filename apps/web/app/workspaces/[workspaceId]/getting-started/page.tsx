@@ -133,6 +133,8 @@ export default async function GettingStartedPage(props: {
     redirect("/onboarding");
   }
 
+  console.log("databases", databases);
+
   if (Array.isArray(databases) && databases.length > 0) {
     redirect(`/workspaces/${workspaceId}/dashboard`);
   }
