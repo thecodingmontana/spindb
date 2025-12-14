@@ -86,9 +86,7 @@ export default async function OnboardingPage() {
         if (Array.isArray(databases) && databases.length === 1) {
           const db = databases[0];
           if (db && typeof db.id !== "undefined") {
-            redirect(
-              `/workspaces/${targetWorkspace.id}/databases/${db.id}/dashboard`,
-            );
+            redirect(`/workspaces/${targetWorkspace.id}/console/dashboard`);
           } else {
             redirect(`/workspaces/${targetWorkspace.id}/getting-started`);
           }
@@ -107,9 +105,7 @@ export default async function OnboardingPage() {
       if (Array.isArray(databases) && databases.length === 1) {
         const db = databases[0];
         if (db && typeof db.id !== "undefined") {
-          redirect(
-            `/workspaces/${ownedWorkspace.id}/databases/${db.id}/dashboard`,
-          );
+          redirect(`/workspaces/${ownedWorkspace.id}/console/dashboard`);
         } else {
           redirect(`/workspaces/${ownedWorkspace.id}/getting-started`);
         }
