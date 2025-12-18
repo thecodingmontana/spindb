@@ -6,7 +6,7 @@
   "dependencies": {
     "@repo/db": "workspace:*",
     "drizzle-zod": "^0.8.3",
-    "zod": "^4.1.13"
+    "zod": "^4.2.1"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
