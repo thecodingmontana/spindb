@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
+import { JobsListResponse } from "@repo/shared/zod-schema/jobs";
+import { and, desc, eq } from "drizzle-orm";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
 import { db, tables } from "@/database/db";
-import { eq, and, desc, count } from "drizzle-orm";
 import { JOB_STATUS, JOB_TYPE } from "@/database/schema";
+import { createRouter } from "@/lib/create-app";
 
 const router = createRouter();
 
@@ -52,41 +53,10 @@ router.openapi(
           description: "Filter by database ID",
           example: "abc123xyz",
         }),
-        limit: z.coerce.number().min(0).max(100).default(0).openapi({
-          description: "Number of jobs to return (0 = all, max: 100)",
-          example: 0,
-        }),
-        offset: z.coerce.number().min(0).default(0).openapi({
-          description: "Number of jobs to skip (default: 0)",
-          example: 0,
-        }),
       }),
     },
     responses: {
-      [HttpStatusCodes.OK]: jsonContent(
-        z.object({
-          jobs: z.array(
-            z.object({
-              id: z.string(),
-              databaseId: z.string().nullable(),
-              type: z.string(),
-              status: z.string(),
-              errorMessage: z.string().nullable(),
-              createdAt: z.string(),
-              startedAt: z.string().nullable(),
-              completedAt: z.string().nullable(),
-              metadata: z.record(z.string(), z.any()).optional(),
-            }),
-          ),
-          pagination: z.object({
-            total: z.number(),
-            limit: z.number(),
-            offset: z.number(),
-            hasMore: z.boolean(),
-          }),
-        }),
-        "List of jobs with pagination",
-      ),
+      [HttpStatusCodes.OK]: jsonContent(JobsListResponse, "List of jobs"),
       [HttpStatusCodes.FORBIDDEN]: jsonContent(
         z.object({ error: z.string() }),
         "Not authorized to access this workspace",
@@ -99,7 +69,7 @@ router.openapi(
   }),
   async (c) => {
     const { workspaceId } = c.req.valid("param");
-    const { status, type, databaseId, limit, offset } = c.req.valid("query");
+    const { status, type, databaseId } = c.req.valid("query");
     const userId = c.get("user")?.id;
 
     try {
@@ -133,8 +103,8 @@ router.openapi(
         conditions.push(eq(tables.job.database_id, databaseId));
       }
 
-      // Build query - apply limit only if > 0
-      const baseQuery = db
+      // Fetch all jobs
+      const jobs = await db
         .select({
           id: tables.job.id,
           database_id: tables.job.database_id,
@@ -150,21 +120,6 @@ router.openapi(
         .where(and(...conditions))
         .orderBy(desc(tables.job.created_at));
 
-      // Apply pagination only if limit > 0
-      const jobsQuery =
-        limit > 0
-          ? baseQuery.limit(limit).offset(offset)
-          : baseQuery.offset(offset);
-
-      // Fetch jobs and total count in parallel
-      const [jobs, [{ total }]] = await Promise.all([
-        jobsQuery,
-        db
-          .select({ total: count() })
-          .from(tables.job)
-          .where(and(...conditions)),
-      ]);
-
       return c.json(
         {
           jobs: jobs.map((job) => ({
@@ -178,12 +133,6 @@ router.openapi(
             completedAt: job.completed_at?.toISOString() ?? null,
             metadata: job.metadata as Record<string, any> | undefined,
           })),
-          pagination: {
-            total,
-            limit,
-            offset,
-            hasMore: limit > 0 ? offset + limit < total : false,
-          },
         },
         HttpStatusCodes.OK,
       );

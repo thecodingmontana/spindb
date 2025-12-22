@@ -1,7 +1,7 @@
+import type { WorkspaceWithRole } from "@repo/shared/types/index";
+import type { WorkspaceInfoSuccessResponse } from "@repo/shared/zod-schema/workspaces";
 import { queryOptions } from "@tanstack/react-query";
 import api from "../api";
-import { WorkspaceInfoSuccessResponse } from "@repo/shared/zod-schema/workspaces";
-import { WorkspaceWithRole } from "@repo/shared/types/index";
 
 export interface WorkspacesResponse {
   workspaces: WorkspaceWithRole[];

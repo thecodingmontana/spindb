@@ -1,6 +1,6 @@
+import type { WorkspaceDatabaseListResponseSchema } from "@repo/shared/zod-schema/databases";
 import { queryOptions } from "@tanstack/react-query";
 import api from "../api";
-import { WorkspaceDatabaseListResponseSchema } from "@repo/shared/zod-schema/databases";
 
 export const getWorkspaceDatabasesServerQuery = (
   workspaceId: string,
