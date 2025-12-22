@@ -1,3 +1,4 @@
+import type { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import type { NavItem } from "@/types/sidebar";
 import SidebarContent from "./sidebar-content";
@@ -12,6 +13,7 @@ interface Props {
   isMobile: boolean;
   isOpen: boolean;
   sidebarVariants: Variants;
+  workspace: WorkspaceWithMembers;
 }
 
 export default function MobileSidebar({
@@ -24,6 +26,7 @@ export default function MobileSidebar({
   isMobile,
   isOpen,
   sidebarVariants,
+  workspace,
 }: Props) {
   return (
     <AnimatePresence>
@@ -44,6 +47,7 @@ export default function MobileSidebar({
             pathname={pathname}
             sidebarCollapsed={false}
             toggleSidebar={toggleSidebar}
+            workspace={workspace}
           />
         </motion.nav>
       )}

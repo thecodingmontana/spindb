@@ -1,3 +1,4 @@
+import type { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 import { cn } from "@repo/ui/lib/utils";
 import type { NavItem } from "@/types/sidebar";
 import SidebarContent from "./sidebar-content";
@@ -11,6 +12,7 @@ interface Props {
   closeSidebar: () => void;
   toggleSidebar: () => void;
   isMobile: boolean;
+  workspace: WorkspaceWithMembers;
 }
 
 export default function DesktopSidebar({
@@ -22,6 +24,7 @@ export default function DesktopSidebar({
   closeSidebar,
   toggleSidebar,
   isMobile,
+  workspace,
 }: Props) {
   return (
     <nav
@@ -39,6 +42,7 @@ export default function DesktopSidebar({
         pathname={pathname}
         sidebarCollapsed={sidebarCollapsed}
         toggleSidebar={toggleSidebar}
+        workspace={workspace}
       />
     </nav>
   );

@@ -1,8 +1,7 @@
-import { NavItem } from "@/types/sidebar";
 import { cn } from "@repo/ui/lib/utils";
-import { useAnimation } from "motion/react";
+import { motion, useAnimation } from "motion/react";
+import type { NavItem } from "@/types/sidebar";
 import { TooltipWrapper } from "./tooltip-wrapper";
-import { motion } from "motion/react";
 
 export default function NavButton({
   item,
@@ -10,12 +9,14 @@ export default function NavButton({
   sidebarCollapsed,
   onNavigateToRoute,
   closeSidebar,
+  workspaceId,
 }: {
   item: NavItem;
   pathname: string;
   sidebarCollapsed: boolean;
   onNavigateToRoute: (path: string) => void;
   closeSidebar: () => void;
+  workspaceId: string;
 }) {
   const controls = useAnimation();
   const IconComponent = item.icon;
@@ -27,7 +28,7 @@ export default function NavButton({
     });
   };
 
-  const itemPath = `/stores/${item.label.toLowerCase()}`;
+  const itemPath = `/workspaces/${workspaceId}/console/${item.label.toLowerCase()}`;
   const isActive = pathname.startsWith(itemPath);
 
   return (

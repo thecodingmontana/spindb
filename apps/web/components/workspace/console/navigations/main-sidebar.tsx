@@ -1,6 +1,8 @@
-import { AnimatePresence, motion } from "motion/react";
+import type { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 import { TooltipProvider } from "@repo/ui/components/ui/tooltip";
 import { useSidebarResponsive } from "@repo/ui/hooks/use-sidebar-responsive";
+import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   backdropVariants,
   bottomNavItems,
@@ -9,8 +11,6 @@ import {
 } from "@/types/sidebar";
 import DesktopSidebar from "./desktop-sidebar";
 import MobileSidebar from "./mobile-sidebar";
-import { usePathname, useRouter } from "next/navigation";
-import { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 
 interface Props {
   isOpen?: boolean;
@@ -18,14 +18,18 @@ interface Props {
   currentWorkspace: WorkspaceWithMembers;
 }
 
-export default function MainSidebar({ isOpen = false, onClose }: Props) {
+export default function MainSidebar({
+  isOpen = false,
+  onClose,
+  currentWorkspace,
+}: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const { isCollapsed, isMobile, setIsCollapsed } =
     useSidebarResponsive(isOpen);
 
   const onNavigateToRoute = (path: string) => {
-    return router.push(`/stores/${path}`);
+    return router.push(`/workspaces/${currentWorkspace.id}/console/${path}`);
   };
 
   const toggleSidebar = (): void => {
@@ -70,6 +74,7 @@ export default function MainSidebar({ isOpen = false, onClose }: Props) {
             pathname={pathname}
             sidebarCollapsed={sidebarCollapsed}
             toggleSidebar={toggleSidebar}
+            workspace={currentWorkspace}
           />
         )}
         {isMobile && (
@@ -83,6 +88,7 @@ export default function MainSidebar({ isOpen = false, onClose }: Props) {
             pathname={pathname}
             sidebarVariants={sidebarVariants}
             toggleSidebar={toggleSidebar}
+            workspace={currentWorkspace}
           />
         )}
       </TooltipProvider>

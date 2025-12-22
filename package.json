@@ -20,14 +20,14 @@
     "clean:workspaces": "turbo clean"
   },
   "devDependencies": {
-    "baseline-browser-mapping": "^2.9.9",
+    "baseline-browser-mapping": "^2.9.11",
     "eslint": "^9.39.2",
     "husky": "^9.1.7",
     "prettier": "^3.7.4",
-    "turbo": "^2.6.3",
+    "turbo": "^2.7.1",
     "typescript": "5.9.3"
   },
-  "packageManager": "pnpm@10.26.0",
+  "packageManager": "pnpm@10.26.1",
   "engines": {
     "node": ">=18"
   }

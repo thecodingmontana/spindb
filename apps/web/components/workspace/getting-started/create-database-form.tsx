@@ -1,12 +1,12 @@
 /** eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Info, Zap, ChevronRight, Loader2 } from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { faker } from "@faker-js/faker";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { motion, AnimatePresence } from "motion/react";
+import { Badge } from "@repo/ui/components/ui/badge";
+import { Button } from "@repo/ui/components/ui/button";
+import { Input } from "@repo/ui/components/ui/input";
+import { Label } from "@repo/ui/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,18 +14,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/ui/select";
-import { Label } from "@repo/ui/components/ui/label";
-import { Input } from "@repo/ui/components/ui/input";
-import { Button } from "@repo/ui/components/ui/button";
-import { Badge } from "@repo/ui/components/ui/badge";
-import { IconPostgresql } from "@repo/ui/svgs/icons/postgresql";
-import { IconMysql } from "@repo/ui/svgs/icons/mysql";
 import { IconMongodb } from "@repo/ui/svgs/icons/mongodb";
+import { IconMysql } from "@repo/ui/svgs/icons/mysql";
+import { IconPostgresql } from "@repo/ui/svgs/icons/postgresql";
 import { IconRedis } from "@repo/ui/svgs/icons/redis";
-import { faker } from "@faker-js/faker";
-import { createWorkspaceDatabaseApiCase } from "@/lib/api-clients/database";
+import { ChevronRight, Info, Loader2, Zap } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import * as z from "zod";
+import { createWorkspaceDatabaseApiCase } from "@/lib/api-clients/database";
 
 // Type definitions
 interface DatabaseConfig {
@@ -65,7 +65,7 @@ export default function CreateDatabaseForm() {
   const [selectedDb, setSelectedDb] = useState<DatabaseType | "">("");
   const { workspaceId } = useParams() as { workspaceId: string };
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreatingDatabase, setIsCreatingDatabase] = useState(false);
 
   // Memoize database config to prevent recreation
   const databases: DatabasesConfig = useMemo(
@@ -154,6 +154,7 @@ export default function CreateDatabaseForm() {
 
   const onSubmit = useCallback(
     async (data: FormData) => {
+      setIsCreatingDatabase(true);
       try {
         console.log("Form submitted:", data);
 
@@ -186,7 +187,7 @@ export default function CreateDatabaseForm() {
           position: "top-center",
         });
       } finally {
-        setIsSubmitting(false);
+        setIsCreatingDatabase(false);
       }
     },
     [workspaceId, router],
@@ -243,7 +244,11 @@ export default function CreateDatabaseForm() {
             name="dbType"
             control={control}
             render={({ field }) => (
-              <Select onValueChange={handleDatabaseChange} value={field.value}>
+              <Select
+                onValueChange={handleDatabaseChange}
+                value={field.value}
+                disabled={isCreatingDatabase}
+              >
                 <SelectTrigger className="h-[3.2rem] text-base border-2 hover:border-brand/20 cursor-pointer transition-all duration-300">
                   <SelectValue placeholder="Select a database type">
                     {selectedDb && selectedDbData && (
@@ -352,6 +357,7 @@ export default function CreateDatabaseForm() {
                       id="db-name"
                       placeholder={generateDbName(selectedDb)}
                       className="h-12 border-2 hover:border-blue-300 focus:border-blue-500 transition-colors"
+                      disabled={isCreatingDatabase}
                     />
                   )}
                 />
@@ -387,7 +393,11 @@ export default function CreateDatabaseForm() {
                   name="version"
                   control={control}
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={isCreatingDatabase}
+                    >
                       <SelectTrigger className="h-12 border-2 hover:border-blue-300 transition-colors">
                         <SelectValue placeholder="Select version" />
                       </SelectTrigger>
@@ -444,10 +454,10 @@ export default function CreateDatabaseForm() {
               >
                 <Button
                   onClick={handleSubmit(onSubmit)}
-                  disabled={!isValid || isSubmitting}
+                  disabled={!isValid || isCreatingDatabase}
                   className="w-full h-14 bg-brand hover:bg-brand/90 disabled:bg-brand/50 disabled:opacity-50 text-white shadow-lg hover:shadow-2xl transition-all duration-300 group text-base font-semibold relative overflow-hidden disabled:cursor-not-allowed"
                 >
-                  {!isSubmitting && (
+                  {!isCreatingDatabase && (
                     <>
                       <motion.div
                         className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20"
@@ -464,7 +474,7 @@ export default function CreateDatabaseForm() {
                       <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10" />
                     </>
                   )}
-                  {isSubmitting && (
+                  {isCreatingDatabase && (
                     <>
                       <Loader2 className="mr-2 w-5 h-5 animate-spin" />
                       <span>Creating...</span>

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { ChevronsUpDown, Plus, Check } from "lucide-react";
+import type { WorkspaceWithRole } from "@repo/shared/types/index";
+import type { CreateworkspaceSuccessResponse } from "@repo/shared/zod-schema/workspaces";
 import { Button } from "@repo/ui/components/ui/button";
 import {
   DropdownMenu,
@@ -14,10 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/ui/dropdown-menu";
 import { IconActivity } from "@repo/ui/svgs/icons/activity";
+import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { WorkspaceWithRole } from "@repo/shared/types/index";
-import { CreateworkspaceSuccessResponse } from "@repo/shared/zod-schema/workspaces";
 
 interface Props {
   workspaces: WorkspaceWithRole[];

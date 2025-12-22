@@ -1,19 +1,24 @@
 "use client";
 
-import { Dispatch, SetStateAction, useState, useCallback } from "react";
-import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { motion, AnimatePresence } from "motion/react";
-import { Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
 import { Button } from "@repo/ui/components/ui/button";
 import { Input } from "@repo/ui/components/ui/input";
 import { Label } from "@repo/ui/components/ui/label";
-import { Alert, AlertDescription } from "@repo/ui/components/ui/alert";
-import WorkspaceAvatar from "./workspace-avatar";
+import { Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useState,
+} from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { z } from "zod";
 import api from "@/lib/api";
 import { workspaceSchema } from "@/types";
-import { toast } from "sonner";
+import WorkspaceAvatar from "./workspace-avatar";
 
 interface UploadResponse {
   message: string;

@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@repo/ui/components/ui/tooltip";
+import type { ReactNode } from "react";
 
 interface TooltipWrapperProps {
   children: ReactNode;

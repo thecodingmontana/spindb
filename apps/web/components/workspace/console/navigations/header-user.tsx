@@ -1,7 +1,4 @@
-import { Loader2, LogOut, Moon, Sun, Monitor, User } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import { useTheme } from "next-themes";
+import type { User as UserType } from "@repo/shared/types/index";
 import {
   Avatar,
   AvatarFallback,
@@ -15,8 +12,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/ui/dropdown-menu";
-import type { User as UserType } from "@repo/shared/types/index";
+import { Loader2, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { useState } from "react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 
 interface Props {
@@ -109,6 +109,7 @@ export default function HeaderUser({ user }: Props) {
                   : "hover:bg-background/50"
               }`}
               title="System"
+              type="button"
             >
               <Monitor className="h-4 w-4" />
             </button>
@@ -120,6 +121,7 @@ export default function HeaderUser({ user }: Props) {
                   : "hover:bg-background/50"
               }`}
               title="Light"
+              type="button"
             >
               <Sun className="h-4 w-4" />
             </button>
@@ -131,6 +133,7 @@ export default function HeaderUser({ user }: Props) {
                   : "hover:bg-background/50"
               }`}
               title="Dark"
+              type="button"
             >
               <Moon className="h-4 w-4" />
             </button>

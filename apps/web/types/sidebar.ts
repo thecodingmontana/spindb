@@ -18,8 +18,8 @@ export const navItems: NavItem[] = [
     label: "Dashboard",
     path: "dashboard",
   },
-  { icon: IconDatabase, label: "Databases", path: "products/physical" },
-  { icon: IconActivity, label: "Jobs", path: "orders/list" },
+  { icon: IconDatabase, label: "Databases", path: "databases/list" },
+  { icon: IconActivity, label: "Jobs", path: "jobs/list" },
   { icon: IconAddTeam, label: "Team", path: "team/users" },
 ];
 

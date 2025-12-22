@@ -1,11 +1,12 @@
-import { motion } from "motion/react";
-import { SpinDBLogo } from "@repo/ui/svgs/spindb-logo";
+import type { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
+import { cn } from "@repo/ui/lib/utils";
 import { IconArrowLeft } from "@repo/ui/svgs/icons/arrow-left";
 import { IconArrowRight } from "@repo/ui/svgs/icons/arrow-right";
-import { cn } from "@repo/ui/lib/utils";
+import { SpinDBLogo } from "@repo/ui/svgs/spindb-logo";
+import { motion } from "motion/react";
 import type { NavItem } from "@/types/sidebar";
-import { TooltipWrapper } from "./tooltip-wrapper";
 import NavButton from "./sidebar-content-nav-button";
+import { TooltipWrapper } from "./tooltip-wrapper";
 
 export default function SidebarContent({
   sidebarCollapsed,
@@ -16,6 +17,7 @@ export default function SidebarContent({
   closeSidebar,
   toggleSidebar,
   isMobile,
+  workspace,
 }: {
   sidebarCollapsed: boolean;
   navItems: NavItem[];
@@ -25,6 +27,7 @@ export default function SidebarContent({
   closeSidebar: () => void;
   toggleSidebar: () => void;
   isMobile: boolean;
+  workspace: WorkspaceWithMembers;
 }) {
   return (
     <>
@@ -63,6 +66,7 @@ export default function SidebarContent({
               sidebarCollapsed={sidebarCollapsed}
               onNavigateToRoute={onNavigateToRoute}
               closeSidebar={closeSidebar}
+              workspaceId={workspace.id}
             />
           </motion.div>
         ))}
@@ -82,6 +86,7 @@ export default function SidebarContent({
               sidebarCollapsed={sidebarCollapsed}
               onNavigateToRoute={onNavigateToRoute}
               closeSidebar={closeSidebar}
+              workspaceId={workspace.id}
             />
           </motion.div>
         ))}

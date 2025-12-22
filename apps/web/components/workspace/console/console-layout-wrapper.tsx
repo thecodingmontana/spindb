@@ -1,10 +1,10 @@
 "use client";
 
+import type { User, WorkspaceWithRole } from "@repo/shared/types/index";
+import type { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 import { useEffect, useState } from "react";
-import { User, WorkspaceWithRole } from "@repo/shared/types/index";
-import MainSidebar from "./navigations/main-sidebar";
-import { WorkspaceWithMembers } from "@repo/shared/zod-schema/workspaces";
 import MainHeader from "./navigations/main-header";
+import MainSidebar from "./navigations/main-sidebar";
 
 interface Props {
   children: React.ReactNode;

@@ -1,9 +1,3 @@
-import ConsoleLayoutWrapper from "@/components/workspace/console/console-layout-wrapper";
-import { getServerSession } from "@/lib/auth";
-import {
-  getWorkspaceServerQuery,
-  getWorkspacesServerQuery,
-} from "@/lib/queries/workspaces";
 import {
   dehydrate,
   HydrationBoundary,
@@ -12,6 +6,12 @@ import {
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import ConsoleLayoutWrapper from "@/components/workspace/console/console-layout-wrapper";
+import { getServerSession } from "@/lib/auth";
+import {
+  getWorkspaceServerQuery,
+  getWorkspacesServerQuery,
+} from "@/lib/queries/workspaces";
 
 const getSessionData = cache(async () => {
   const cookieStore = await cookies();
@@ -52,7 +52,6 @@ const getWorkspaceConsoleData = cache(async (workspaceId: string) => {
     getWorkspaceServerQuery(workspaceId, cookieHeader),
   );
 
-  // If no workspace found, return early
   if (!workspace) {
     queryClient.setQueryData(["session"], session);
     return {
@@ -67,11 +66,10 @@ const getWorkspaceConsoleData = cache(async (workspaceId: string) => {
 
   queryClient.setQueryData(["session"], session);
 
-  // FIX: Return workspace here!
   return {
     session,
     workspaces,
-    workspace, // <-- This was missing!
+    workspace,
     queryClient,
     user,
     cookieHeader,
