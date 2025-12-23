@@ -1,42 +1,25 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
+import {
+  type DatabaseLog,
+  type JobStatusResponse,
+  JobStatusResponseSchema,
+} from "@repo/shared/zod-schema/jobs";
+import { and, eq } from "drizzle-orm";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
-import { databaseQueue } from "@/lib/queue";
 import { db, tables } from "@/database/db";
-import { eq, and } from "drizzle-orm";
+import { JOB_STATUS } from "@/database/schema";
+import { createRouter } from "@/lib/create-app";
 import {
+  getFailedReason,
   getLogsSafely,
   getReturnValue,
-  getFailedReason,
 } from "@/lib/job-utils";
-import { JOB_STATUS } from "@/database/schema";
+import { databaseQueue } from "@/lib/queue";
 
 const router = createRouter();
-
-// Response type interfaces
-interface DatabaseLog {
-  id: string;
-  message: string;
-  level: string;
-  timestamp: string;
-}
-
-interface JobStatusResponse {
-  jobId: string;
-  databaseId: string | null;
-  type: string;
-  status: string;
-  progress?: number;
-  result?: unknown;
-  error?: string | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  logs: DatabaseLog[];
-  metadata?: Record<string, any>;
-}
 
 router.openapi(
   createRoute({
@@ -52,26 +35,7 @@ router.openapi(
     },
     responses: {
       [HttpStatusCodes.OK]: jsonContent(
-        z.object({
-          jobId: z.string(),
-          databaseId: z.string().nullable(),
-          type: z.string(),
-          status: z.string(),
-          progress: z.number().optional(),
-          result: z.any().optional(),
-          error: z.string().optional().nullable(),
-          startedAt: z.string().nullable(),
-          completedAt: z.string().nullable(),
-          logs: z.array(
-            z.object({
-              id: z.string(),
-              message: z.string(),
-              level: z.string(),
-              timestamp: z.string(),
-            }),
-          ),
-          metadata: z.record(z.string(), z.any()).optional(),
-        }),
+        JobStatusResponseSchema,
         "Job status with logs",
       ),
       [HttpStatusCodes.FORBIDDEN]: jsonContent(
@@ -263,14 +227,6 @@ router.openapi(
       // Add progress for active jobs
       if ([JOB_STATUS.PENDING, JOB_STATUS.RUNNING].includes(jobStatus)) {
         response.progress = progress;
-      }
-
-      // Add result for completed jobs
-      if (jobStatus === JOB_STATUS.COMPLETED) {
-        response.progress = 100;
-        if (result) {
-          response.result = result;
-        }
       }
 
       // Add error for failed jobs

@@ -2,10 +2,10 @@
 
 import {
   CreateDatabaseBodyWithNameSchema,
-  WorkspaceDatabaseCreateResponseSchema,
+  type WorkspaceDatabaseCreateResponseSchema,
 } from "@repo/shared/zod-schema/databases";
-import api from "../api";
 import { z } from "zod";
+import api from "../api";
 
 export const createWorkspaceDatabaseSchema =
   CreateDatabaseBodyWithNameSchema.extend({

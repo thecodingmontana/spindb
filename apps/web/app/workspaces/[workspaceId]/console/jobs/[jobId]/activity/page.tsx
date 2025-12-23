@@ -1,90 +1,78 @@
-import RadialProgress from "@repo/ui/components/common/radial-progress";
-import { IconActivity } from "@repo/ui/svgs/icons/activity";
-import { IconInformationCircle } from "@repo/ui/svgs/icons/information-circle";
+import {
+  dehydrate,
+  HydrationBoundary,
+  QueryClient,
+} from "@tanstack/react-query";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import JobStatusActivity from "@/components/workspace/console/jobs/job-status-activity";
+import { getServerSession } from "@/lib/auth";
+import { getWorkspaceJobStatusServerQuery } from "@/lib/queries/jobs";
+
+const getSessionData = cache(async () => {
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
+  const serverSessionData = await getServerSession(cookieHeader);
+  return { ...serverSessionData, cookieHeader };
+});
+
+const getWorkspaceJobStatusData = cache(
+  async (workspaceId: string, jobId: string) => {
+    const { session, cookieHeader } = await getSessionData();
+
+    if (!session) {
+      return {
+        session: null,
+        job: null,
+        queryClient: null,
+      };
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          staleTime: 0, // Always refetch on mount
+        },
+      },
+    });
+
+    const job = await queryClient.fetchQuery(
+      getWorkspaceJobStatusServerQuery(workspaceId, jobId, cookieHeader),
+    );
+
+    return {
+      session,
+      job,
+      queryClient,
+      cookieHeader,
+    };
+  },
+);
 
 export default async function WorkspaceSingleJobActivityPage(props: {
   params: Promise<{ workspaceId: string; jobId: string }>;
 }) {
   const params = await props.params;
 
-  console.log(params);
+  const data = await getWorkspaceJobStatusData(
+    params.workspaceId,
+    params.jobId,
+  );
+
+  if (!data.session) {
+    redirect("/auth/signin");
+  }
+
+  if (!data.job) {
+    redirect(`/workspaces/${params.workspaceId}/console/jobs/list`);
+  }
+
+  const { queryClient } = data;
+
   return (
-    <div className="space-y-5 p-5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-x-1">
-          <IconActivity className="w-7 h-auto" />
-          <h2 className="text-xl font-semibold">Activity</h2>
-        </div>
-        <RadialProgress progress={110} className="w-10 h-auto" />
-      </div>
-
-      <div className="bg-card border border-border shadow-xs black/5 p-4 rounded-md space-y-3">
-        <h3 className="text-sm text-muted-foreground uppercase">Job Details</h3>
-
-        <div className="space-y-5">
-          <div className="grid grid-cols-4 gap-5">
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Job ID</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Database ID</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Type</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Status</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-5">
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Database Type</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Name</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Version</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-            <div>
-              <div className="flex items-center gap-x-1">
-                <IconInformationCircle />
-                <h4>Queued Job ID</h4>
-              </div>
-              <p className="text-sm">database_create</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <HydrationBoundary state={dehydrate(queryClient!)}>
+      <JobStatusActivity />
+    </HydrationBoundary>
   );
 }

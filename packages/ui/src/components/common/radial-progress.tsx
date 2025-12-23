@@ -1,5 +1,4 @@
 "use client";
-
 import { cn } from "@repo/ui/lib/utils";
 import { motion } from "framer-motion";
 
@@ -12,11 +11,15 @@ export default function RadialProgress({
   progress,
   className,
 }: RadialProgressProps) {
+  // Clamp progress between 0 and 100
+  const clampedProgress = Math.min(Math.max(progress, 0), 100);
+
   const radius = 80;
   const strokeWidth = 12;
   const normalizedRadius = radius - strokeWidth / 2;
   const circumference = normalizedRadius * 2 * Math.PI;
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
+  const strokeDashoffset =
+    circumference - (clampedProgress / 100) * circumference;
 
   return (
     <div className={cn("flex flex-col", className)}>
@@ -40,7 +43,6 @@ export default function RadialProgress({
             cx={radius}
             cy={radius}
           />
-          {/* Progress circle */}
           <motion.circle
             stroke="url(#gradient)"
             fill="transparent"
@@ -65,13 +67,13 @@ export default function RadialProgress({
         {/* Center text */}
         <div className="absolute inset-0 flex items-center justify-center">
           <motion.div
-            key={progress}
+            key={clampedProgress}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.3 }}
             className="text-center"
           >
-            <div className="font-bold">{progress}</div>
+            <div className="font-bold">{clampedProgress}</div>
           </motion.div>
         </div>
       </motion.div>
