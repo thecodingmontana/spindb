@@ -43,6 +43,26 @@ export const JobsListResponse = z.object({
   jobs: z.array(JobSchema),
 });
 
+export const JobBulkRemoveBodySchema = z.object({
+  jobIds: z
+    .array(z.string().min(16))
+    .min(1, "At least one job ID is required")
+    .max(100, "Cannot delete more than 100 jobs at once"),
+});
+
+export const JobBulkRemoveResponseSchema = z.object({
+  message: z.string(),
+  deleted: z.number(),
+  cancelled: z.number(),
+  failed: z.array(
+    z.object({
+      jobId: z.string(),
+      error: z.string(),
+    }),
+  ),
+});
+
 export type WorkspaceJobsListResponse = z.infer<typeof JobsListResponse>;
 export type WorkspaceJob = z.infer<typeof JobSchema>;
 export type JobStatusResponse = z.infer<typeof JobStatusResponseSchema>;
+export type JobBulkRemoveResponse = z.infer<typeof JobBulkRemoveResponseSchema>;

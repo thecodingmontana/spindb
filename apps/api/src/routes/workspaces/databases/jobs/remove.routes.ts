@@ -1,12 +1,13 @@
 // src/routes/jobs/delete.routes.ts
-import { createRouter } from "@/lib/create-app";
+
 import { createRoute, z } from "@hono/zod-openapi";
+import { and, eq } from "drizzle-orm";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
-import { databaseQueue } from "@/lib/queue";
 import { db, tables } from "@/database/db";
-import { eq, and } from "drizzle-orm";
 import { JOB_STATUS } from "@/database/schema";
+import { createRouter } from "@/lib/create-app";
+import { databaseQueue } from "@/lib/queue";
 
 const router = createRouter();
 
