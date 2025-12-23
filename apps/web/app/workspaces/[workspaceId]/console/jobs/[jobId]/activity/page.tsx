@@ -1,3 +1,4 @@
+import RadialProgress from "@repo/ui/components/common/radial-progress";
 import { IconActivity } from "@repo/ui/svgs/icons/activity";
 import { IconInformationCircle } from "@repo/ui/svgs/icons/information-circle";
 
@@ -9,9 +10,12 @@ export default async function WorkspaceSingleJobActivityPage(props: {
   console.log(params);
   return (
     <div className="space-y-5 p-5">
-      <div className="flex items-center gap-x-1">
-        <IconActivity className="w-7 h-auto" />
-        <h2 className="text-xl font-semibold">Activity</h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-x-1">
+          <IconActivity className="w-7 h-auto" />
+          <h2 className="text-xl font-semibold">Activity</h2>
+        </div>
+        <RadialProgress progress={110} className="w-10 h-auto" />
       </div>
 
       <div className="bg-card border border-border shadow-xs black/5 p-4 rounded-md space-y-3">
