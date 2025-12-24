@@ -1,10 +1,10 @@
-import type { Variants } from "motion/react";
-import { IconSettings } from "@repo/ui/svgs/icons/settings";
+import { IconActivity } from "@repo/ui/svgs/icons/activity";
 import { IconAddTeam } from "@repo/ui/svgs/icons/add-team";
 import { IconCustomerSupport } from "@repo/ui/svgs/icons/customer-support";
-import { IconHome } from "@repo/ui/svgs/icons/home";
 import { IconDatabase } from "@repo/ui/svgs/icons/database";
-import { IconActivity } from "@repo/ui/svgs/icons/activity";
+import { IconHome } from "@repo/ui/svgs/icons/home";
+import { IconSettings } from "@repo/ui/svgs/icons/settings";
+import type { Variants } from "motion/react";
 
 export interface NavItem {
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;

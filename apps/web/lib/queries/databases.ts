@@ -32,3 +32,30 @@ export const getWorkspaceDatabasesServerQuery = (
     },
     staleTime: 5 * 60 * 1000,
   });
+
+export const getWorkspaceDatabaseQuery = (
+  workspaceId: string,
+  query: {
+    limit: number;
+  },
+) =>
+  queryOptions({
+    queryKey: ["workspace-databases", workspaceId] as const,
+    queryFn: async () => {
+      try {
+        const res = await api.get<WorkspaceDatabaseListResponseSchema>(
+          `/workspaces/${workspaceId}/databases/all?limit=${query.limit}`,
+        );
+
+        if (!res.data?.databases) {
+          return [];
+        }
+
+        return res.data?.databases;
+      } catch (error) {
+        console.error("Error fetching workspace databases (client):", error);
+        return [];
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });

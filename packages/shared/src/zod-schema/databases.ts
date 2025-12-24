@@ -185,3 +185,4 @@ export type WorkspaceDatabaseListResponseSchema = z.infer<
 export type WorkspaceDatabaseCreateResponseSchema = z.infer<
   typeof DatabaseCreateResponseSchema
 >;
+export type WorkspaceDatabase = z.infer<typeof DatabaseSchema>;
