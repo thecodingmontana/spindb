@@ -178,11 +178,40 @@ export const WorkspaceAndDatabaseIdParamSchema = z.object({
   databaseId: z.string().min(16, "Database ID is required"),
 });
 
+const ContainerMetricsSchema = z.object({
+  pid: z.number(),
+  uptime: z.number(),
+  cpu: z.number(),
+  memory: z.object({
+    usage: z.number(),
+    limit: z.number(),
+    percent: z.number(),
+  }),
+  connections: z.number(),
+  status: z.string(),
+});
+
+// Extended database schema with container metrics
+export const DatabaseWithMetricsSchema = DatabaseSchema.extend({
+  containerMetrics: ContainerMetricsSchema.nullable(),
+});
+
+// Response schema
+export const DatabaseListWithMetricsResponseSchema = z.object({
+  databases: z.array(DatabaseWithMetricsSchema),
+  message: z.string(),
+  pagination: z.object({
+    limit: z.number(),
+    offset: z.number(),
+    total: z.number(),
+  }),
+});
+
 export type WorkspaceDatabaseListResponseSchema = z.infer<
-  typeof DatabaseListResponseSchema
+  typeof DatabaseListWithMetricsResponseSchema
 >;
 
 export type WorkspaceDatabaseCreateResponseSchema = z.infer<
   typeof DatabaseCreateResponseSchema
 >;
-export type WorkspaceDatabase = z.infer<typeof DatabaseSchema>;
+export type WorkspaceDatabase = z.infer<typeof DatabaseWithMetricsSchema>;

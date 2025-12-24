@@ -1,52 +1,21 @@
-// src/routes/databases/all.routes.ts
-import { createRouter } from "@/lib/create-app";
 import { createRoute, z } from "@hono/zod-openapi";
+import { DatabaseListWithMetricsResponseSchema } from "@repo/shared/zod-schema/databases";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
+import { WorkspaceIdParamSchema } from "@repo/shared/zod-schema/workspaces";
+import Dockerode from "dockerode";
+import { and, desc, eq } from "drizzle-orm";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
 import { db } from "@/database/db";
 import {
+  DATABASE_STATUS,
   database,
   workspace_members,
-  DATABASE_STATUS,
 } from "@/database/schema";
-import { eq, and, desc } from "drizzle-orm";
-import { errorResponseSchema } from "@repo/shared/zod-schema/index";
-import { DatabaseSchema } from "@repo/shared/zod-schema/databases";
-import { WorkspaceIdParamSchema } from "@repo/shared/zod-schema/workspaces";
-import Dockerode from "dockerode";
+import { createRouter } from "@/lib/create-app";
 
 const router = createRouter();
 const docker = new Dockerode();
-
-// Container metrics schema
-const ContainerMetricsSchema = z.object({
-  pid: z.number(),
-  uptime: z.number(),
-  cpu: z.number(),
-  memory: z.object({
-    usage: z.number(),
-    limit: z.number(),
-    percent: z.number(),
-  }),
-  connections: z.number(),
-  status: z.string(),
-});
-
-// Extended database schema with container metrics
-const DatabaseWithMetricsSchema = DatabaseSchema.extend({
-  containerMetrics: ContainerMetricsSchema.nullable(),
-});
-
-// Response schema
-const DatabaseListWithMetricsResponseSchema = z.object({
-  databases: z.array(DatabaseWithMetricsSchema),
-  message: z.string(),
-  pagination: z.object({
-    limit: z.number(),
-    offset: z.number(),
-    total: z.number(),
-  }),
-});
 
 // Helper function to get container stats
 async function getContainerStats(containerId: string) {
