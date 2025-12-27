@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion, type Variants } from "motion/react";
+import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 interface Props {
@@ -36,8 +37,6 @@ interface Props {
   onStart?: (id: string) => void;
   onStop?: (id: string) => void;
   onRestart?: (id: string) => void;
-  onDelete?: (id: string) => void;
-  onView?: (id: string) => void;
 }
 
 const getDatabaseIcon = (dbType: string) => {
@@ -49,7 +48,7 @@ const getDatabaseIcon = (dbType: string) => {
       return <IconPostgresql className="size-6" />;
     case "redis":
       return <IconRedis className="size-6" />;
-    case "mongo":
+    case "mongodb":
       return <IconMongodb className="size-6" />;
     default:
       return null;
@@ -182,18 +181,30 @@ export default function DatabasesGridView({
   onStart,
   onStop,
   onRestart,
-  onDelete,
-  onView,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const params = useParams() as { workspaceId: string };
+  const router = useRouter();
 
   // Get unique database types
   const databaseTypes = useMemo(() => {
     const types = new Set(databases.map((db) => db.type).filter(Boolean));
     return Array.from(types);
   }, [databases]);
+
+  const onView = (dbId: string) => {
+    return router.push(
+      `/workspaces/${params.workspaceId}/console/databases/${dbId}/info`,
+    );
+  };
+
+  const onDelete = (dbId: string) => {
+    return router.push(
+      `/workspaces/${params.workspaceId}/console/databases/${dbId}/delete`,
+    );
+  };
 
   // Filter databases
   const filteredDatabases = useMemo(() => {
@@ -578,7 +589,7 @@ export default function DatabasesGridView({
                         >
                           <motion.button
                             onClick={() => onStart?.(db.id)}
-                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-success/10 cursor-pointer text-success hover:bg-success/20 rounded-md transition-colors"
+                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 rounded-md transition-colors cursor-pointer"
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             type="button"

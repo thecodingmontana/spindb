@@ -14,6 +14,7 @@ import DatabasesGridView from "@/components/workspace/console/databases/database
 import DatabasesTableView from "@/components/workspace/console/databases/databases-table-view";
 import { getServerSession } from "@/lib/auth";
 import { getWorkspaceDatabasesServerQuery } from "@/lib/queries/databases";
+import CreateDatabaseButton from "@/components/workspace/console/databases/create-database-button";
 
 export default async function DatabasesListPage(props: {
   params: Promise<{ workspaceId: string }>;
@@ -39,11 +40,14 @@ export default async function DatabasesListPage(props: {
   const hasDatabases = databases && databases.length > 0;
   return (
     <div className="space-y-5 p-5">
-      <div>
-        <h2 className="text-2xl font-semibold">Databases List</h2>
-        <p className="text-muted-foreground text-sm">
-          Complete overview of all databases in the workspace.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold">Databases List</h2>
+          <p className="text-muted-foreground text-sm">
+            Complete overview of all databases in the workspace.
+          </p>
+        </div>
+        <CreateDatabaseButton />
       </div>
       {!hasDatabases ? (
         <div className="my-16 flex items-center justify-center">

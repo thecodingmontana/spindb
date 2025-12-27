@@ -596,8 +596,6 @@ const worker = new Worker(
           "--innodb-flush-method=O_DIRECT",
           "--max-connections=50",
           "--max-allowed-packet=16M",
-          "--query-cache-size=0",
-          "--query-cache-type=0",
           "--performance-schema=OFF",
           "--skip-log-bin",
           "--skip-log-slave-updates",
@@ -713,10 +711,8 @@ const worker = new Worker(
           "mongod",
           "--bind_ip_all",
           "--wiredTigerCacheSizeGB=" + wiredTigerCacheSizeGB,
-          "--nojournal",
           "--maxConns=50",
-          "--setParameter",
-          "tcmallocAggressiveMemoryDecommit=true",
+          "--syncdelay=3600",
         ];
 
         createOptions.Healthcheck = {

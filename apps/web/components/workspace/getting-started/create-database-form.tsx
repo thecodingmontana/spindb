@@ -14,52 +14,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/ui/select";
-import { IconMongodb } from "@repo/ui/svgs/icons/mongodb";
-import { IconMysql } from "@repo/ui/svgs/icons/mysql";
-import { IconPostgresql } from "@repo/ui/svgs/icons/postgresql";
-import { IconRedis } from "@repo/ui/svgs/icons/redis";
 import { ChevronRight, Info, Loader2, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import * as z from "zod";
 import { createWorkspaceDatabaseApiCase } from "@/lib/api-clients/database";
-
-// Type definitions
-interface DatabaseConfig {
-  name: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  icon: React.ComponentType<any>;
-  description: string;
-  versions: string[];
-  popular?: boolean;
-  defaultPort: number;
-}
-
-type DatabaseType = "postgres" | "mysql" | "mongo" | "redis";
-
-type DatabasesConfig = Record<DatabaseType, DatabaseConfig>;
-
-interface FormData {
-  dbType: string;
-  dbName: string;
-  version: string;
-}
-
-const formSchema = z.object({
-  dbType: z.string().min(1, "Please select a database type"),
-  dbName: z
-    .string()
-    .min(3, "Database name must be at least 3 characters")
-    .max(50, "Database name must be less than 50 characters")
-    .regex(
-      /^[a-z0-9-]+$/,
-      "Only lowercase letters, numbers, and hyphens allowed",
-    ),
-  version: z.string().min(1, "Please select a version"),
-});
+import {
+  createDatabaseFormSchema,
+  type DatabaseConfig,
+  type DatabasesConfig,
+  type DatabaseType,
+  type FormData,
+  systemDatabases,
+} from "@/types/databases";
 
 export default function CreateDatabaseForm() {
   const [selectedDb, setSelectedDb] = useState<DatabaseType | "">("");
@@ -70,40 +39,7 @@ export default function CreateDatabaseForm() {
   // Memoize database config to prevent recreation
   const databases: DatabasesConfig = useMemo(
     () => ({
-      postgres: {
-        name: "PostgreSQL",
-        icon: IconPostgresql,
-        color: "from-blue-500 to-blue-600",
-        description: "Advanced open-source relational database",
-        versions: ["16", "15", "14", "13"],
-        popular: true,
-        defaultPort: 5432,
-      },
-      mysql: {
-        name: "MySQL",
-        icon: IconMysql,
-        color: "from-orange-500 to-orange-600",
-        description: "World's most popular open-source database",
-        versions: ["8.2", "8.0", "5.7"],
-        popular: true,
-        defaultPort: 3306,
-      },
-      mongo: {
-        name: "MongoDB",
-        icon: IconMongodb,
-        color: "from-green-500 to-green-600",
-        description: "Document-oriented NoSQL database",
-        versions: ["7.0", "6.0", "5.0"],
-        defaultPort: 27017,
-      },
-      redis: {
-        name: "Redis",
-        icon: IconRedis,
-        color: "from-red-500 to-red-600",
-        description: "In-memory data structure store",
-        versions: ["7.2", "7.0", "6.2"],
-        defaultPort: 6379,
-      },
+      ...systemDatabases,
     }),
     [],
   );
@@ -114,7 +50,7 @@ export default function CreateDatabaseForm() {
     setValue,
     formState: { errors, isValid },
   } = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createDatabaseFormSchema),
     mode: "onChange",
     defaultValues: {
       dbType: "",
