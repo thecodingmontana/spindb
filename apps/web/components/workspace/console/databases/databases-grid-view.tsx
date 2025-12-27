@@ -1,5 +1,6 @@
 "use client";
 
+import { onPerformWorkspaceDatabaseActionApiCase } from "@/lib/api-clients/database";
 import { DATABASE_STATUS } from "@repo/db/schema/enums";
 import type { WorkspaceDatabase } from "@repo/shared/zod-schema/databases";
 import { Badge } from "@repo/ui/components/ui/badge";
@@ -31,6 +32,7 @@ import {
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 interface Props {
   databases: WorkspaceDatabase[];
@@ -176,12 +178,7 @@ const filterBarVariants: Variants = {
   },
 };
 
-export default function DatabasesGridView({
-  databases,
-  onStart,
-  onStop,
-  onRestart,
-}: Props) {
+export default function DatabasesGridView({ databases }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -200,9 +197,103 @@ export default function DatabasesGridView({
     );
   };
 
-  const onDelete = (dbId: string) => {
-    return router.push(
-      `/workspaces/${params.workspaceId}/console/databases/${dbId}/delete`,
+  const onDelete = (db: WorkspaceDatabase) => {
+    toast.promise(
+      onPerformWorkspaceDatabaseActionApiCase({
+        action: "delete",
+        workspaceId: params.workspaceId,
+        databaseId: db.id,
+      }),
+      {
+        loading: `Deleting database ${db.name}...`,
+        success: (data) => {
+          router.refresh();
+          return data.message;
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        error: (error: any) => {
+          const errorMessage = error.response
+            ? error.response.data.error
+            : error.message;
+          return errorMessage;
+        },
+        position: "top-center",
+      },
+    );
+  };
+
+  const onStart = (db: WorkspaceDatabase) => {
+    toast.promise(
+      onPerformWorkspaceDatabaseActionApiCase({
+        action: "start",
+        workspaceId: params.workspaceId,
+        databaseId: db.id,
+      }),
+      {
+        loading: `Starting database ${db.name}...`,
+        success: (data) => {
+          router.refresh();
+          return data.message;
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        error: (error: any) => {
+          const errorMessage = error.response
+            ? error.response.data.error
+            : error.message;
+          return errorMessage;
+        },
+        position: "top-center",
+      },
+    );
+  };
+
+  const onStop = (db: WorkspaceDatabase) => {
+    toast.promise(
+      onPerformWorkspaceDatabaseActionApiCase({
+        action: "stop",
+        workspaceId: params.workspaceId,
+        databaseId: db.id,
+      }),
+      {
+        loading: `Stopping database ${db.name}...`,
+        success: (data) => {
+          router.refresh();
+          return data.message;
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        error: (error: any) => {
+          const errorMessage = error.response
+            ? error.response.data.error
+            : error.message;
+          return errorMessage;
+        },
+        position: "top-center",
+      },
+    );
+  };
+
+  const onRestart = (db: WorkspaceDatabase) => {
+    toast.promise(
+      onPerformWorkspaceDatabaseActionApiCase({
+        action: "restart",
+        workspaceId: params.workspaceId,
+        databaseId: db.id,
+      }),
+      {
+        loading: `Restarting database ${db.name}...`,
+        success: (data) => {
+          router.refresh();
+          return data.message;
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        error: (error: any) => {
+          const errorMessage = error.response
+            ? error.response.data.error
+            : error.message;
+          return errorMessage;
+        },
+        position: "top-center",
+      },
     );
   };
 
@@ -558,7 +649,7 @@ export default function DatabasesGridView({
                           transition={{ duration: 0.2 }}
                         >
                           <motion.button
-                            onClick={() => onStop?.(db.id)}
+                            onClick={() => onStop(db)}
                             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-destructive/10 cursor-pointer text-destructive hover:bg-destructive/20 rounded-md transition-colors"
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
@@ -568,10 +659,9 @@ export default function DatabasesGridView({
                             Stop
                           </motion.button>
                           <motion.button
-                            onClick={() => onRestart?.(db.id)}
+                            onClick={() => onRestart(db)}
                             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 rounded-md transition-colors cursor-pointer"
                             whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98, rotate: 180 }}
                             type="button"
                           >
                             <RotateCw className="w-3.5 h-3.5" />
@@ -588,7 +678,7 @@ export default function DatabasesGridView({
                           transition={{ duration: 0.2 }}
                         >
                           <motion.button
-                            onClick={() => onStart?.(db.id)}
+                            onClick={() => onStart(db)}
                             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 rounded-md transition-colors cursor-pointer"
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
@@ -629,7 +719,7 @@ export default function DatabasesGridView({
 
                     {/* Delete button - always available */}
                     <motion.button
-                      onClick={() => onDelete?.(db.id)}
+                      onClick={() => onDelete(db)}
                       className="px-3 py-1.5 text-xs font-medium bg-destructive/10 cursor-pointer text-destructive hover:bg-destructive/20 rounded-md transition-colors"
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}

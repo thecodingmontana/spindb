@@ -2,6 +2,8 @@
 
 import {
   CreateDatabaseBodyWithNameSchema,
+  DatabaseAction,
+  type WorkspaceDatabaseActionResponse,
   type WorkspaceDatabaseCreateResponseSchema,
 } from "@repo/shared/zod-schema/databases";
 import { z } from "zod";
@@ -29,6 +31,32 @@ export const createWorkspaceDatabaseApiCase = async ({
         version,
         config,
         type,
+      },
+    );
+
+    return res.data;
+  } catch (error: any) {
+    const errorMessage = error.response
+      ? error.response.data.error
+      : error.message;
+    throw new Error(errorMessage);
+  }
+};
+
+export const onPerformWorkspaceDatabaseActionApiCase = async ({
+  workspaceId,
+  databaseId,
+  action,
+}: {
+  workspaceId: string;
+  databaseId: string;
+  action: DatabaseAction;
+}) => {
+  try {
+    const res = await api.post<WorkspaceDatabaseActionResponse>(
+      `/workspaces/${workspaceId}/databases/${databaseId}/action`,
+      {
+        action,
       },
     );
 
