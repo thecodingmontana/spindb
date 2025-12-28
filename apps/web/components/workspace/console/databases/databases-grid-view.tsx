@@ -1,6 +1,5 @@
 "use client";
 
-import { onPerformWorkspaceDatabaseActionApiCase } from "@/lib/api-clients/database";
 import { DATABASE_STATUS } from "@repo/db/schema/enums";
 import type { WorkspaceDatabase } from "@repo/shared/zod-schema/databases";
 import { Badge } from "@repo/ui/components/ui/badge";
@@ -33,12 +32,10 @@ import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { onPerformWorkspaceDatabaseActionApiCase } from "@/lib/api-clients/database";
 
 interface Props {
   databases: WorkspaceDatabase[];
-  onStart?: (id: string) => void;
-  onStop?: (id: string) => void;
-  onRestart?: (id: string) => void;
 }
 
 const getDatabaseIcon = (dbType: string) => {
