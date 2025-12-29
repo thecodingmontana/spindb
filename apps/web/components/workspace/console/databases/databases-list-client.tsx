@@ -10,10 +10,13 @@ import {
 import { IconDatabase } from "@repo/ui/svgs/icons/database";
 import { IconGridView } from "@repo/ui/svgs/icons/grid-view";
 import { IconGridTable } from "@repo/ui/svgs/icons/table";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import CreateDatabaseButton from "@/components/workspace/console/databases/create-database-button";
 import DatabasesGridView from "@/components/workspace/console/databases/databases-grid-view";
 import DatabasesTableView from "@/components/workspace/console/databases/databases-table-view";
+import { useRealtimeQuery } from "@/hooks/use-realtime-query";
+import { getWorkspaceDatabaseQuery } from "@/lib/queries/databases";
 
 interface DatabasesListClientProps {
   databases: WorkspaceDatabase[];
@@ -21,14 +24,15 @@ interface DatabasesListClientProps {
 }
 
 export default function DatabasesListClient({
-  databases,
+  databases: initialDatabases,
   initialTab,
 }: DatabasesListClientProps) {
+  const params = useParams();
   const searchParams = useSearchParams();
+  const workspaceId = params.workspaceId as string;
 
   // Get current tab from URL or default to "grid"
   const currentTab = searchParams.get("tab") || initialTab || "grid";
-  const hasDatabases = databases && databases.length > 0;
 
   const handleTabChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -36,11 +40,56 @@ export default function DatabasesListClient({
     window.history.replaceState(null, "", `?${params.toString()}`);
   };
 
+  // Get the query options
+  const queryOptions = getWorkspaceDatabaseQuery(workspaceId, { limit: 0 });
+
+  // Use real-time query with WebSocket + polling fallback
+  const {
+    data: databases = initialDatabases,
+    isWebSocketConnected,
+    isPolling,
+  } = useRealtimeQuery({
+    queryKey: queryOptions.queryKey,
+    queryFn: queryOptions.queryFn,
+    staleTime: queryOptions.staleTime,
+    workspaceId,
+    channels: ["databases:list"],
+    enablePolling: true,
+    pollingInterval: 5000, // Poll every 5 seconds as fallback
+    onUpdate: (message) => {
+      console.log("📨 Database update received:", message);
+    },
+  });
+
+  const hasDatabases = databases && databases.length > 0;
+
+  // Connection status indicator
+  const connectionStatus = useMemo(() => {
+    if (isWebSocketConnected) {
+      return { text: "Live", color: "bg-green-500" };
+    } else if (isPolling) {
+      return { text: "Polling", color: "bg-yellow-500" };
+    } else {
+      return { text: "Disconnected", color: "bg-red-500" };
+    }
+  }, [isWebSocketConnected, isPolling]);
+
   return (
     <div className="space-y-5 p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-semibold">Databases List</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-2xl font-semibold">Databases List</h2>
+            {/* Connection status indicator */}
+            <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs">
+              <span
+                className={`h-2 w-2 rounded-full ${connectionStatus.color} animate-pulse`}
+              />
+              <span className="text-muted-foreground">
+                {connectionStatus.text}
+              </span>
+            </div>
+          </div>
           <p className="text-muted-foreground text-sm">
             Complete overview of all databases in the workspace.
           </p>

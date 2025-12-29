@@ -14,6 +14,7 @@ import {
   workspace_members,
 } from "@/database/schema";
 import { createRouter } from "@/lib/create-app";
+import { broadcast } from "@/routes/ws.routes";
 
 const router = createRouter();
 const docker = new Dockerode();
@@ -22,11 +23,7 @@ const docker = new Dockerode();
 async function getContainerStats(containerId: string) {
   try {
     const container = docker.getContainer(containerId);
-
-    // Check if container exists and is running
     const containerInfo = await container.inspect();
-
-    // Return status even if not running
     const containerStatus = containerInfo.State.Status;
 
     if (!containerInfo.State.Running) {
@@ -44,12 +41,9 @@ async function getContainerStats(containerId: string) {
       };
     }
 
-    // Get container stats (single read, no stream)
     const stats = await container.stats({ stream: false });
 
-    // Calculate CPU usage percentage with safety checks
     let cpuPercent = 0;
-
     const cpuDelta =
       (stats.cpu_stats?.cpu_usage?.total_usage || 0) -
       (stats.precpu_stats?.cpu_usage?.total_usage || 0);
@@ -58,21 +52,17 @@ async function getContainerStats(containerId: string) {
       (stats.precpu_stats?.system_cpu_usage || 0);
     const cpuCount = stats.cpu_stats?.online_cpus || 1;
 
-    // Only calculate if we have valid deltas
     if (systemDelta > 0 && cpuDelta >= 0) {
       cpuPercent = (cpuDelta / systemDelta) * cpuCount * 100;
     }
 
-    // Calculate memory usage with safety checks
     const memoryUsage = stats.memory_stats?.usage || 0;
     const memoryLimit = stats.memory_stats?.limit || 0;
     const memoryPercent =
       memoryLimit > 0 ? (memoryUsage / memoryLimit) * 100 : 0;
 
-    // Get network connections (approximate)
     const connections = stats.networks ? Object.keys(stats.networks).length : 0;
 
-    // Calculate uptime
     const startedAt = new Date(containerInfo.State.StartedAt);
     const uptime = Math.floor((Date.now() - startedAt.getTime()) / 1000);
 
@@ -99,7 +89,6 @@ async function syncDatabaseStatus(
   dbRecord: any,
   containerStatus: string | null,
 ) {
-  // Map Docker container status to our database status
   let newStatus = dbRecord.status;
 
   if (containerStatus) {
@@ -114,7 +103,6 @@ async function syncDatabaseStatus(
         newStatus = DATABASE_STATUS.STOPPED;
         break;
       case "created":
-        // Map created to CREATING since you don't have STARTING
         newStatus = DATABASE_STATUS.CREATING;
         break;
       case "removing":
@@ -122,12 +110,18 @@ async function syncDatabaseStatus(
         break;
     }
 
-    // Update database status if it differs from container status
     if (newStatus !== dbRecord.status) {
       await db
         .update(database)
         .set({ status: newStatus, updated_at: new Date() })
         .where(eq(database.id, dbRecord.id));
+
+      // Broadcast status change
+      broadcast(dbRecord.workspace_id, "databases:list", {
+        action: "status_updated",
+        databaseId: dbRecord.id,
+        status: newStatus,
+      });
     }
   }
 
@@ -186,7 +180,6 @@ router.openapi(
     const userId = c.get("user")?.id;
 
     try {
-      // Verify user has access to workspace
       const membership = await db.query.workspace_members.findFirst({
         where: and(
           eq(workspace_members.workspace_id, workspaceId),
@@ -201,7 +194,6 @@ router.openapi(
         );
       }
 
-      // Get all databases in the workspace
       const allDatabases = await db
         .select()
         .from(database)
@@ -212,7 +204,6 @@ router.openapi(
       const paginatedDatabases =
         limit === 0 ? allDatabases : allDatabases.slice(offset, offset + limit);
 
-      // Fetch real-time container stats for all databases with container IDs
       const databasesWithMetrics = await Promise.all(
         paginatedDatabases.map(async (dbRecord) => {
           let containerMetrics = null;
@@ -221,7 +212,6 @@ router.openapi(
           if (dbRecord.container_id) {
             containerMetrics = await getContainerStats(dbRecord.container_id);
 
-            // Sync database status with actual container status
             if (containerMetrics) {
               syncedStatus = await syncDatabaseStatus(
                 dbRecord,
@@ -232,7 +222,7 @@ router.openapi(
 
           return {
             ...dbRecord,
-            status: syncedStatus, // Use the synced status
+            status: syncedStatus,
             containerMetrics,
           };
         }),

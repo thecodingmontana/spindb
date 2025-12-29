@@ -4,9 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "node server.ts",
+    "dev": "next dev --port 3000",
     "build": "next build",
-    "start": "NODE_ENV=production node server.ts",
+    "start": "next start",
     "lint": "eslint --max-warnings 0",
     "check-types": "next typegen && tsc --noEmit",
     "clean": "rm -rf .turbo node_modules .next dist"
@@ -27,6 +27,7 @@
     "next": "^16.1.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
+    "ws": "^8.18.3",
     "zod": "^4.2.1"
   },
   "devDependencies": {
@@ -35,6 +36,7 @@
     "@types/node": "^22.19.3",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "@types/ws": "^8.18.1",
     "baseline-browser-mapping": "^2.9.11",
     "eslint": "^9.39.2",
     "typescript": "5.9.3"
