@@ -10,7 +10,7 @@ import {
 import { IconDatabase } from "@repo/ui/svgs/icons/database";
 import { IconGridView } from "@repo/ui/svgs/icons/grid-view";
 import { IconGridTable } from "@repo/ui/svgs/icons/table";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import CreateDatabaseButton from "@/components/workspace/console/databases/create-database-button";
 import DatabasesGridView from "@/components/workspace/console/databases/databases-grid-view";
 import DatabasesTableView from "@/components/workspace/console/databases/databases-table-view";
@@ -24,7 +24,6 @@ export default function DatabasesListClient({
   databases,
   initialTab,
 }: DatabasesListClientProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Get current tab from URL or default to "grid"
@@ -34,7 +33,7 @@ export default function DatabasesListClient({
   const handleTabChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", value);
-    router.push(`?${params.toString()}`, { scroll: false });
+    window.history.replaceState(null, "", `?${params.toString()}`);
   };
 
   return (
