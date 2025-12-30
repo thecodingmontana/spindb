@@ -1,15 +1,15 @@
 // relations.ts
 import { relations } from "drizzle-orm";
-import { workspace, workspace_members } from "./workspace";
-import {
-  user,
-  admin,
-  oauth_account,
-  admin_oauth_account,
-  session,
-  admin_session,
-} from "./user";
 import { database, database_backup, database_logs, job } from "./database";
+import {
+  admin,
+  admin_oauth_account,
+  admin_session,
+  oauth_account,
+  session,
+  user,
+} from "./user";
+import { workspace, workspace_members } from "./workspace";
 
 /* ===============================================
    USER RELATIONS

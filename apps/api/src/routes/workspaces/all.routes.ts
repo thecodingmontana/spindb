@@ -1,12 +1,12 @@
-import { db, tables } from "@/database/db";
-import { createRouter } from "@/lib/create-app";
-import { errorResponseSchema } from "@repo/shared/zod-schema/index";
 import { createRoute, z } from "@hono/zod-openapi";
+import type { WorkspaceWithRole } from "@repo/shared/types/index";
+import { errorResponseSchema } from "@repo/shared/zod-schema/index";
+import { eq } from "drizzle-orm";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
-import { eq } from "drizzle-orm";
+import { db, tables } from "@/database/db";
 import type { UserRole } from "@/database/schema";
-import { WorkspaceWithRole } from "@repo/shared/types/index";
+import { createRouter } from "@/lib/create-app";
 
 const router = createRouter();
 
