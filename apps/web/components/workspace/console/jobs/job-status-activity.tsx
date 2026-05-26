@@ -316,7 +316,15 @@ export default function JobStatusActivity() {
             Logs
           </h3>
         </div>
-        <div className="max-h-125 overflow-y-auto font-mono text-[13px]">
+        <div
+          className="max-h-125 scrollbar-thin overflow-y-auto font-mono [&::-webkit-scrollbar]:w-1
+          [&::-webkit-scrollbar-track]:rounded-full
+          [&::-webkit-scrollbar-track]:bg-gray-transparent
+          [&::-webkit-scrollbar-thumb]:rounded-full
+          [&::-webkit-scrollbar-thumb]:bg-gray-300
+          dark:[&::-webkit-scrollbar-track]:bg-neutral-700
+          dark:[&::-webkit-scrollbar-thumb]:bg-neutral-500 text-[13px]"
+        >
           {job.logs.length === 0 ? (
             <div className="p-8 text-center text-gray-500">
               No logs available yet

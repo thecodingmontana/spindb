@@ -5,6 +5,7 @@ import infoRouter from "./info.routes";
 import workspaceCreateRouter from "./create.routes";
 import uploadRouter from "./image/upload.routes";
 import databaseRouter from "./databases/index.routes";
+import statsRouter from "./stats.routes";
 
 const workspaceRouter = createRouter();
 
@@ -20,5 +21,6 @@ workspaceRouter.route("/:workspaceId/info", infoRouter);
 workspaceRouter.route("/images/upload", uploadRouter);
 
 workspaceRouter.route("/:workspaceId/databases", databaseRouter);
+workspaceRouter.route("/:workspaceId/stats", statsRouter);
 
 export default workspaceRouter;

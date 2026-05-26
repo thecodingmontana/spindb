@@ -1,3 +1,9 @@
+import CreateDatabase from "@/modals/create-database";
+
 export default function ModalProviders() {
-  return <div></div>;
+  return (
+    <div>
+      <CreateDatabase />
+    </div>
+  );
 }

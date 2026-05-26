@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/** biome-ignore-all lint/style/useTemplate: ignore all */
 
 import crypto from "node:crypto";
 import { faker } from "@faker-js/faker";
@@ -503,7 +504,7 @@ const worker = new Worker(
     );
 
     let defaultUser = "";
-    let defaultPassword = "";
+    let defaultPassword: string;
 
     const createOptions: any = {
       Image: image,
@@ -549,7 +550,6 @@ const worker = new Worker(
         // OPTIMIZATION: Restart policy
         RestartPolicy: {
           Name: "unless-stopped",
-          MaximumRetryCount: 3,
         },
 
         // OPTIMIZATION: Network mode
@@ -570,7 +570,7 @@ const worker = new Worker(
     );
 
     switch (type) {
-      case "mysql":
+      case "mysql": {
         defaultUser = "root";
         defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`MYSQL_ROOT_PASSWORD=${defaultPassword}`);
@@ -582,19 +582,20 @@ const worker = new Worker(
         // MySQL memory and performance tuning
         createOptions.Env.push("MYSQL_INITDB_SKIP_TZINFO=1");
 
+        // Calculate buffer pool size
+        const innodbBufferPoolSize = Math.floor(resourceLimits.memory * 0.5);
+
         // MySQL server configuration via command line
         createOptions.Cmd = [
           "mysqld",
           "--character-set-server=utf8mb4",
           "--collation-server=utf8mb4_unicode_ci",
-          `--innodb-buffer-pool-size=${Math.floor(resourceLimits.memory * 0.5)}`,
+          "--innodb-buffer-pool-size=" + innodbBufferPoolSize,
           "--innodb-log-file-size=32M",
           "--innodb-flush-log-at-trx-commit=2",
           "--innodb-flush-method=O_DIRECT",
           "--max-connections=50",
           "--max-allowed-packet=16M",
-          "--query-cache-size=0",
-          "--query-cache-type=0",
           "--performance-schema=OFF",
           "--skip-log-bin",
           "--skip-log-slave-updates",
@@ -609,7 +610,7 @@ const worker = new Worker(
             "localhost",
             "-u",
             "root",
-            `-p${defaultPassword}`,
+            "-p" + defaultPassword,
           ],
           Interval: 10000000000,
           Timeout: 5000000000,
@@ -618,13 +619,14 @@ const worker = new Worker(
         };
 
         await systemLog(
-          `MySQL optimizations: buffer_pool=${Math.floor((resourceLimits.memory * 0.5) / 1024 / 1024)}MB, fsync=2, max_conn=50`,
+          `MySQL optimizations: buffer_pool=${Math.floor(innodbBufferPoolSize / 1024 / 1024)}MB, fsync=2, max_conn=50`,
           "info",
           databaseId,
         );
         break;
+      }
 
-      case "postgres":
+      case "postgres": {
         defaultUser = config.user || "postgres";
         defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`POSTGRES_USER=${defaultUser}`);
@@ -635,23 +637,43 @@ const worker = new Worker(
           "POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C",
         );
 
+        // Calculate values first to avoid template literal spacing issues
+        const sharedBuffersMB = Math.floor(
+          (resourceLimits.memory * 0.25) / 1024 / 1024,
+        );
+
         createOptions.Cmd = [
           "postgres",
-          `-c shared_buffers=${Math.floor((resourceLimits.memory * 0.25) / 1024 / 1024)}MB`,
-          "-c effective_cache_size=128MB",
-          "-c maintenance_work_mem=32MB",
-          "-c work_mem=2MB",
-          "-c max_connections=50",
-          "-c checkpoint_completion_target=0.9",
-          "-c wal_buffers=8MB",
-          "-c default_statistics_target=50",
-          "-c fsync=off",
-          "-c synchronous_commit=off",
-          "-c full_page_writes=off",
-          "-c random_page_cost=1.1",
-          "-c log_statement=none",
-          "-c log_duration=off",
-          "-c log_min_duration_statement=-1",
+          "-c",
+          "shared_buffers=" + sharedBuffersMB + "MB",
+          "-c",
+          "effective_cache_size=128MB",
+          "-c",
+          "maintenance_work_mem=32MB",
+          "-c",
+          "work_mem=2MB",
+          "-c",
+          "max_connections=50",
+          "-c",
+          "checkpoint_completion_target=0.9",
+          "-c",
+          "wal_buffers=8MB",
+          "-c",
+          "default_statistics_target=50",
+          "-c",
+          "fsync=off",
+          "-c",
+          "synchronous_commit=off",
+          "-c",
+          "full_page_writes=off",
+          "-c",
+          "random_page_cost=1.1",
+          "-c",
+          "log_statement=none",
+          "-c",
+          "log_duration=off",
+          "-c",
+          "log_min_duration_statement=-1",
         ];
 
         createOptions.Healthcheck = {
@@ -666,26 +688,31 @@ const worker = new Worker(
         };
 
         await systemLog(
-          `PostgreSQL optimizations: shared_buffers=${Math.floor((resourceLimits.memory * 0.25) / 1024 / 1024)}MB, fsync=off (dev mode), max_conn=50`,
+          `PostgreSQL optimizations: shared_buffers=${sharedBuffersMB}MB, fsync=off (dev mode), max_conn=50`,
           "info",
           databaseId,
         );
         break;
+      }
 
-      case "mongo":
+      case "mongo": {
         defaultUser = config.user || "root";
         defaultPassword = config.password || generateSecurePassword();
         createOptions.Env.push(`MONGO_INITDB_ROOT_USERNAME=${defaultUser}`);
         createOptions.Env.push(`MONGO_INITDB_ROOT_PASSWORD=${defaultPassword}`);
 
+        // Calculate WiredTiger cache size
+        const wiredTigerCacheSizeGB = Math.max(
+          0.25,
+          Math.floor((resourceLimits.memory * 0.3) / 1024 / 1024 / 1024),
+        );
+
         createOptions.Cmd = [
           "mongod",
           "--bind_ip_all",
-          `--wiredTigerCacheSizeGB=${Math.max(0.25, Math.floor((resourceLimits.memory * 0.3) / 1024 / 1024 / 1024))}`,
-          "--nojournal",
+          "--wiredTigerCacheSizeGB=" + wiredTigerCacheSizeGB,
           "--maxConns=50",
-          "--setParameter",
-          "tcmallocAggressiveMemoryDecommit=true",
+          "--syncdelay=3600",
         ];
 
         createOptions.Healthcheck = {
@@ -703,20 +730,25 @@ const worker = new Worker(
         };
 
         await systemLog(
-          `MongoDB optimizations: wiredTiger=${Math.max(0.25, Math.floor((resourceLimits.memory * 0.3) / 1024 / 1024 / 1024))}GB, journal=off, max_conn=50`,
+          `MongoDB optimizations: wiredTiger=${wiredTigerCacheSizeGB}GB, journal=off, max_conn=50`,
           "info",
           databaseId,
         );
         break;
+      }
 
-      case "redis":
+      case "redis": {
         defaultPassword = config.password || generateSecurePassword();
+
+        // Calculate max memory
+        const maxMemory = Math.floor(resourceLimits.memory * 0.8);
 
         createOptions.Cmd = [
           "redis-server",
           "--requirepass",
           defaultPassword,
-          `--maxmemory ${Math.floor(resourceLimits.memory * 0.8)}`,
+          "--maxmemory",
+          String(maxMemory),
           "--maxmemory-policy",
           "allkeys-lru",
           "--save",
@@ -752,11 +784,12 @@ const worker = new Worker(
         };
 
         await systemLog(
-          `Redis optimizations: maxmemory=${Math.floor((resourceLimits.memory * 0.8) / 1024 / 1024)}MB, persistence=off, eviction=lru`,
+          `Redis optimizations: maxmemory=${Math.floor(maxMemory / 1024 / 1024)}MB, persistence=off, eviction=lru`,
           "info",
           databaseId,
         );
         break;
+      }
 
       default:
         throw new Error("Unsupported database type");

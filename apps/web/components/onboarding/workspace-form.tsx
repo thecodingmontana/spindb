@@ -13,7 +13,7 @@ import {
   useCallback,
   useState,
 } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import api from "@/lib/api";
@@ -61,7 +61,6 @@ const WorkspaceForm = ({ onNext, onWorkspaceCreated }: WorkspaceFormProps) => {
   const {
     control,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<WorkspaceFormValues>({
     resolver: zodResolver(workspaceSchema),
@@ -71,7 +70,7 @@ const WorkspaceForm = ({ onNext, onWorkspaceCreated }: WorkspaceFormProps) => {
     },
   });
 
-  const nameValue = watch("name");
+  const nameValue = useWatch({ control, name: "name" });
   const isNameEmpty = !nameValue?.trim();
 
   const onSubmit = async (values: WorkspaceFormValues) => {

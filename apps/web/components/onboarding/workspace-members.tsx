@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useForm, Controller, Control, FieldErrors } from "react-hook-form";
+import {
+  useForm,
+  useWatch,
+  Controller,
+  Control,
+  FieldErrors,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "motion/react";
@@ -144,15 +150,14 @@ const WorkspaceMembersForm = ({
     formState: { errors },
     getValues,
     setValue,
-    watch,
   } = useForm<MembersFormValues>({
     resolver: zodResolver(membersSchema),
     defaultValues: {
-      members: [{ id: Date.now(), email: "", role: UserRole.COLLABORATOR }],
+      members: [{ id: 1, email: "", role: UserRole.COLLABORATOR }],
     },
   });
 
-  const members = watch("members");
+  const members = useWatch({ control, name: "members" }) ?? [];
 
   // Check if at least one valid email is entered
   const hasValidEmails = members.some(

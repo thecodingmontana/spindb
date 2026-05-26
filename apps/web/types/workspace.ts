@@ -1,4 +1,4 @@
-export type ModalType = "createWorkspace";
+export type ModalType = "createWorkspace" | "createDatabase";
 
 export interface ModalData {
   workspaceId?: string;

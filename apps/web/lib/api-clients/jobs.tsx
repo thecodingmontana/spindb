@@ -34,7 +34,7 @@ export const onWorkspaceJobBulkRemoveApiCase = async ({
     const errorMessage = error.response
       ? error.response.data.error
       : error.message;
-    throw new Error(errorMessage);
+    throw new Error(errorMessage, { cause: error });
   }
 };
 
@@ -56,6 +56,6 @@ export const onWorkspaceJobRemoveApiCase = async ({
     const errorMessage = error.response
       ? error.response.data.error
       : error.message;
-    throw new Error(errorMessage);
+    throw new Error(errorMessage, { cause: error });
   }
 };

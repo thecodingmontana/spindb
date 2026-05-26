@@ -39,7 +39,7 @@ async function performBackup(
   backupId: string,
   filePath: string,
 ) {
-  let command = "";
+  let command: string;
 
   switch (dbRecord.type) {
     case "mysql":

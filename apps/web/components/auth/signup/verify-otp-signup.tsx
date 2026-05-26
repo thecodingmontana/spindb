@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronLeft, InfoIcon, Loader2 } from "lucide-react";
 import { type Dispatch, type SetStateAction, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { Button } from "@repo/ui/components/ui/button";
@@ -43,9 +43,10 @@ export default function VerifyOTPSignup({ setIsOTPSent, formData }: Props) {
     },
   });
 
+  const codeValue = useWatch({ control: form.control, name: "code" });
+
   const isFormValid = form.formState.isValid;
-  const codeValue = form.watch("code");
-  const hasCode = codeValue.length === 6;
+  const hasCode = (codeValue ?? "").length === 6;
 
   async function onSubmit(values: z.infer<typeof codeFormSchema>) {
     setIsVerifyOtp(true);

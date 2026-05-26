@@ -215,3 +215,6 @@ export type WorkspaceDatabaseCreateResponseSchema = z.infer<
   typeof DatabaseCreateResponseSchema
 >;
 export type WorkspaceDatabase = z.infer<typeof DatabaseWithMetricsSchema>;
+export type WorkspaceDatabaseActionResponse = z.infer<
+  typeof DatabaseActionResponseSchema
+>;

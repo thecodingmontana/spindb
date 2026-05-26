@@ -15,7 +15,7 @@ import {
 import { IconActivity } from "@repo/ui/svgs/icons/activity";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 
@@ -26,27 +26,17 @@ interface Props {
 export function WorkspaceSwitcher({ workspaces }: Props) {
   const params = useParams() as { workspaceId?: string };
   const router = useRouter();
-  const [activeWorkspace, setActiveWorkspace] =
-    useState<WorkspaceWithRole | null>(null);
   const [isAddingWorkspace, setIsAddingWorkspace] = useState(false);
 
-  useEffect(() => {
-    if (workspaces.length === 0) {
-      setActiveWorkspace(null);
-      return;
-    }
-
+  const activeWorkspace = useMemo(() => {
+    if (workspaces.length === 0) return null;
     const found = workspaces.find(
       (workspace) => workspace.id === params.workspaceId,
     );
-    const current: WorkspaceWithRole | null = found
-      ? found
-      : (workspaces[0] ?? null);
-    setActiveWorkspace(current);
+    return found ? found : (workspaces[0] ?? null);
   }, [workspaces, params.workspaceId]);
 
   const handleSelectWorkspace = (workspace: WorkspaceWithRole) => {
-    setActiveWorkspace(workspace);
     router.refresh();
     router.push(`/stores/${workspace.id}/dashboard`);
   };

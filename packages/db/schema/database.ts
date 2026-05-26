@@ -7,9 +7,9 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import { workspace } from "./workspace";
 import * as enums from "./enums";
 import { generateNanoId, pgTable, timestamps } from "./utils";
+import { workspace } from "./workspace";
 
 export const database = pgTable(
   "database",

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Mail } from "lucide-react";
 import { motion } from "motion/react";
 import { Dispatch, SetStateAction, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@repo/ui/components/ui/button";
 import {
@@ -82,9 +82,12 @@ export default function SignupForm({ setFormData, setIsOtpSent }: Props) {
     }
   }
 
+  const emailValue = useWatch({ control: form.control, name: "email" });
+  const passwordValue = useWatch({ control: form.control, name: "password" });
+
   const isFormValid = form.formState.isValid;
-  const hasEmail = form.watch("email").length > 0;
-  const hasPassword = form.watch("password").length > 0;
+  const hasEmail = (emailValue ?? "").length > 0;
+  const hasPassword = (passwordValue ?? "").length > 0;
 
   return (
     <div className="flex flex-col gap-4">

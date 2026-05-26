@@ -15,11 +15,11 @@
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   },
   "dependencies": {
-    "drizzle-orm": "^0.44.7",
-    "nanoid": "^5.1.6",
-    "zod": "^4.2.1"
+    "drizzle-orm": "^0.45.2",
+    "nanoid": "^5.1.11",
+    "zod": "^4.4.3"
   }
 }

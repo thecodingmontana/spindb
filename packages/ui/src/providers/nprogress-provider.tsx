@@ -85,6 +85,7 @@ export default function NprogressProvider() {
   }, [pathname, isInitialLoad]);
 
   // Intercept router methods with same-route check
+  /* eslint-disable react-hooks/immutability */
   useEffect(() => {
     const originalPush = router.push;
     const originalReplace = router.replace;
@@ -128,6 +129,7 @@ export default function NprogressProvider() {
       router.forward = originalForward;
     };
   }, [router, pathname]);
+  /* eslint-enable react-hooks/immutability */
 
   // Cleanup on unmount
   useEffect(() => {

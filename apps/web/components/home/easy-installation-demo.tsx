@@ -1,12 +1,11 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { AnimatePresence } from "motion/react";
 
 export default function EasyInstallationDemo() {
   const [step, setStep] = useState(0);
-  const [completed, setCompleted] = useState<number[]>([]);
 
   const steps = [
     { title: "Initialize", command: "spin init" },
@@ -15,22 +14,18 @@ export default function EasyInstallationDemo() {
     { title: "Running", command: "Ready!" },
   ];
 
+  const completed = useMemo(
+    () => Array.from({ length: step }, (_, i) => i),
+    [step],
+  );
+
   useEffect(() => {
     const stepInterval = setInterval(() => {
       setStep((prev) => (prev + 1) % steps.length);
-      if (step === steps.length - 1) {
-        setCompleted([]);
-      }
     }, 3500);
 
     return () => clearInterval(stepInterval);
-  }, [step, steps.length]);
-
-  useEffect(() => {
-    if (step > 0 && !completed.includes(step - 1)) {
-      setCompleted((prev) => [...prev, step - 1]);
-    }
-  }, [step, completed]);
+  }, [steps.length]);
 
   return (
     <div className="space-y-4">

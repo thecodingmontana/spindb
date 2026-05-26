@@ -12,31 +12,37 @@
     "clean": "rm -rf .turbo node_modules .next dist"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.4.0",
+    "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-label": "^2.1.8",
     "@repo/db": "workspace:*",
     "@repo/shared": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@t3-oss/env-nextjs": "^0.13.10",
-    "@tanstack/react-query": "^5.90.12",
-    "@tanstack/react-query-devtools": "^5.91.1",
-    "@tanstack/react-store": "^0.8.0",
+    "@t3-oss/env-nextjs": "^0.13.11",
+    "@tanstack/react-query": "^5.100.14",
+    "@tanstack/react-query-devtools": "^5.100.14",
+    "@tanstack/react-store": "^0.11.0",
     "@tanstack/react-table": "^8.21.3",
-    "axios": "^1.13.2",
-    "lucide-react": "^0.554.0",
-    "motion": "^12.23.26",
-    "next": "^16.1.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "zod": "^4.2.1"
+    "axios": "^1.16.1",
+    "lucide-react": "^1.16.0",
+    "motion": "^12.40.0",
+    "next": "^16.2.6",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-hook-form": "^7.76.1",
+    "sonner": "^2.0.7",
+    "ws": "^8.21.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^22.19.3",
-    "@types/react": "19.2.7",
+    "@types/node": "^25.9.1",
+    "@types/react": "19.2.15",
     "@types/react-dom": "19.2.3",
-    "baseline-browser-mapping": "^2.9.11",
-    "eslint": "^9.39.2",
-    "typescript": "5.9.3"
+    "@types/ws": "^8.18.1",
+    "baseline-browser-mapping": "^2.10.32",
+    "eslint": "^10.4.0",
+    "typescript": "6.0.3"
   }
 }

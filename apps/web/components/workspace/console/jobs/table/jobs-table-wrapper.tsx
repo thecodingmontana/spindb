@@ -1,19 +1,21 @@
 "use client";
 
 import type { WorkspaceJob } from "@repo/shared/zod-schema/jobs";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import JobsTable from "./jobs-table";
 
 interface Props {
   jobs: WorkspaceJob[];
 }
 
-export default function JobsTableWrapper({ jobs }: Props) {
-  const [isMounted, setIsMounted] = useState(false);
+const emptySubscribe = () => () => {};
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+export default function JobsTableWrapper({ jobs }: Props) {
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   if (!isMounted) {
     return null;

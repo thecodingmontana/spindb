@@ -103,6 +103,7 @@ export default function JobsTable({ jobs }: JobsTableProps) {
 
   const [isDeleteJobs, setIsDeleteJobs] = useState(false);
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     columns,
     data: filteredData,

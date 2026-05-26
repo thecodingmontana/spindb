@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createRoute, z } from "@hono/zod-openapi";
 import { DatabaseListWithMetricsResponseSchema } from "@repo/shared/zod-schema/databases";
 import { errorResponseSchema } from "@repo/shared/zod-schema/index";
@@ -13,6 +14,7 @@ import {
   workspace_members,
 } from "@/database/schema";
 import { createRouter } from "@/lib/create-app";
+import { broadcast } from "@/routes/ws.routes";
 
 const router = createRouter();
 const docker = new Dockerode();
@@ -21,41 +23,51 @@ const docker = new Dockerode();
 async function getContainerStats(containerId: string) {
   try {
     const container = docker.getContainer(containerId);
-
-    // Check if container exists and is running
     const containerInfo = await container.inspect();
+    const containerStatus = containerInfo.State.Status;
 
     if (!containerInfo.State.Running) {
-      return null;
+      return {
+        pid: containerInfo.State.Pid || 0,
+        uptime: 0,
+        cpu: 0,
+        memory: {
+          usage: 0,
+          limit: 0,
+          percent: 0,
+        },
+        connections: 0,
+        status: containerStatus,
+      };
     }
 
-    // Get container stats (single read, no stream)
     const stats = await container.stats({ stream: false });
 
-    // Calculate CPU usage percentage
+    let cpuPercent = 0;
     const cpuDelta =
-      stats.cpu_stats.cpu_usage.total_usage -
-      stats.precpu_stats.cpu_usage.total_usage;
+      (stats.cpu_stats?.cpu_usage?.total_usage || 0) -
+      (stats.precpu_stats?.cpu_usage?.total_usage || 0);
     const systemDelta =
-      stats.cpu_stats.system_cpu_usage - stats.precpu_stats.system_cpu_usage;
-    const cpuCount = stats.cpu_stats.online_cpus || 1;
-    const cpuPercent = (cpuDelta / systemDelta) * cpuCount * 100;
+      (stats.cpu_stats?.system_cpu_usage || 0) -
+      (stats.precpu_stats?.system_cpu_usage || 0);
+    const cpuCount = stats.cpu_stats?.online_cpus || 1;
 
-    // Calculate memory usage
-    const memoryUsage = stats.memory_stats.usage || 0;
-    const memoryLimit = stats.memory_stats.limit || 0;
+    if (systemDelta > 0 && cpuDelta >= 0) {
+      cpuPercent = (cpuDelta / systemDelta) * cpuCount * 100;
+    }
+
+    const memoryUsage = stats.memory_stats?.usage || 0;
+    const memoryLimit = stats.memory_stats?.limit || 0;
     const memoryPercent =
       memoryLimit > 0 ? (memoryUsage / memoryLimit) * 100 : 0;
 
-    // Get network connections (approximate)
     const connections = stats.networks ? Object.keys(stats.networks).length : 0;
 
-    // Calculate uptime
     const startedAt = new Date(containerInfo.State.StartedAt);
-    const uptime = Math.floor((Date.now() - startedAt.getTime()) / 1000); // uptime in seconds
+    const uptime = Math.floor((Date.now() - startedAt.getTime()) / 1000);
 
     return {
-      pid: containerInfo.State.Pid,
+      pid: containerInfo.State.Pid || 0,
       uptime,
       cpu: parseFloat(cpuPercent.toFixed(2)),
       memory: {
@@ -64,12 +76,56 @@ async function getContainerStats(containerId: string) {
         percent: parseFloat(memoryPercent.toFixed(2)),
       },
       connections,
-      status: containerInfo.State.Status,
+      status: containerStatus,
     };
   } catch (error) {
     console.error(`Error getting stats for container ${containerId}:`, error);
     return null;
   }
+}
+
+// Helper function to sync database status with actual container state
+async function syncDatabaseStatus(
+  dbRecord: any,
+  containerStatus: string | null,
+) {
+  let newStatus = dbRecord.status;
+
+  if (containerStatus) {
+    switch (containerStatus) {
+      case "running":
+        newStatus = DATABASE_STATUS.RUNNING;
+        break;
+      case "restarting":
+      case "paused":
+      case "exited":
+      case "dead":
+        newStatus = DATABASE_STATUS.STOPPED;
+        break;
+      case "created":
+        newStatus = DATABASE_STATUS.CREATING;
+        break;
+      case "removing":
+        newStatus = DATABASE_STATUS.STOPPED;
+        break;
+    }
+
+    if (newStatus !== dbRecord.status) {
+      await db
+        .update(database)
+        .set({ status: newStatus, updated_at: new Date() })
+        .where(eq(database.id, dbRecord.id));
+
+      // Broadcast status change
+      broadcast(dbRecord.workspace_id, "databases:list", {
+        action: "status_updated",
+        databaseId: dbRecord.id,
+        status: newStatus,
+      });
+    }
+  }
+
+  return newStatus;
 }
 
 router.openapi(
@@ -124,7 +180,6 @@ router.openapi(
     const userId = c.get("user")?.id;
 
     try {
-      // Verify user has access to workspace
       const membership = await db.query.workspace_members.findFirst({
         where: and(
           eq(workspace_members.workspace_id, workspaceId),
@@ -139,7 +194,6 @@ router.openapi(
         );
       }
 
-      // Get all databases in the workspace
       const allDatabases = await db
         .select()
         .from(database)
@@ -150,20 +204,25 @@ router.openapi(
       const paginatedDatabases =
         limit === 0 ? allDatabases : allDatabases.slice(offset, offset + limit);
 
-      // Fetch real-time container stats for all running databases
       const databasesWithMetrics = await Promise.all(
         paginatedDatabases.map(async (dbRecord) => {
           let containerMetrics = null;
+          let syncedStatus = dbRecord.status;
 
-          if (
-            dbRecord.container_id &&
-            dbRecord.status === DATABASE_STATUS.RUNNING
-          ) {
+          if (dbRecord.container_id) {
             containerMetrics = await getContainerStats(dbRecord.container_id);
+
+            if (containerMetrics) {
+              syncedStatus = await syncDatabaseStatus(
+                dbRecord,
+                containerMetrics.status,
+              );
+            }
           }
 
           return {
             ...dbRecord,
+            status: syncedStatus,
             containerMetrics,
           };
         }),

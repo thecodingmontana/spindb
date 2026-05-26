@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { cn } from "@repo/ui/lib/utils";
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
+import type * as React from "react";
 
 function ScrollArea({
   className,
@@ -44,9 +44,9 @@ function ScrollBar({
       className={cn(
         "flex touch-none select-none transition-colors",
         orientation === "vertical" &&
-          "h-full w-2 border-l border-l-transparent p-[1px]",
+          "h-full w-2 border-l border-l-transparent p-px",
         orientation === "horizontal" &&
-          "h-2 flex-col border-t border-t-transparent p-[1px]",
+          "h-2 flex-col border-t border-t-transparent p-px",
         className,
       )}
       {...props}

@@ -4,7 +4,8 @@
     "baseUrl": ".",
     "paths": {
       "@repo/ui/*": ["./src/*"]
-    }
+    },
+    "ignoreDeprecations": "6.0"
   },
   "include": ["."],
   "exclude": ["node_modules", "dist"]

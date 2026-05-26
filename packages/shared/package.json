@@ -6,7 +6,7 @@
   "dependencies": {
     "@repo/db": "workspace:*",
     "drizzle-zod": "^0.8.3",
-    "zod": "^4.2.1"
+    "zod": "^4.4.3"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -16,7 +16,7 @@
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   },
   "exports": {
     "./zod-schema/*": "./src/zod-schema/*.ts",

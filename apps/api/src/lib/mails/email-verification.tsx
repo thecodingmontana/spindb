@@ -29,8 +29,10 @@ export const sendEmailVerificationMail = async ({
     return result;
   } catch (error) {
     if (error instanceof Error) {
-      throw new Error(`Failed to send email: ${error.message}`);
+      throw new Error(`Failed to send email: ${error.message}`, {
+        cause: error,
+      });
     }
-    throw new Error("Failed to send email");
+    throw new Error("Failed to send email", { cause: error });
   }
 };

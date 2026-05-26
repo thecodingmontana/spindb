@@ -45,6 +45,7 @@ export const createWorkspace = async ({
       ) {
         throw new Error(
           "A workspace with this information already exists. Please try again or contact support.",
+          { cause: error },
         );
       }
 
@@ -54,6 +55,7 @@ export const createWorkspace = async ({
       ) {
         throw new Error(
           "We couldn't link the workspace to your account. Please try again or contact support.",
+          { cause: error },
         );
       }
 
@@ -63,12 +65,14 @@ export const createWorkspace = async ({
       ) {
         throw new Error(
           "We're having trouble connecting to our servers. Please check your internet connection and try again.",
+          { cause: error },
         );
       }
     }
 
     throw new Error(
       "We couldn't create your workspace at this time. Please try again, and if the problem continues, contact our support team.",
+      { cause: error },
     );
   }
 };
@@ -184,11 +188,13 @@ export const getWorkspaces = async (
     ) {
       throw new Error(
         "We're having trouble loading your workspaces. Please check your internet connection and try again.",
+        { cause: error },
       );
     }
 
     throw new Error(
       "We couldn't load your stores at this time. Please refresh the page and try again.",
+      { cause: error },
     );
   }
 };
@@ -227,11 +233,13 @@ export const getWorkspace = async (workspaceId: string) => {
     ) {
       throw new Error(
         "We're having trouble connecting to our servers. Please check your internet connection and try again.",
+        { cause: error },
       );
     }
 
     throw new Error(
       "We couldn't load this workspace. Please try again or contact support if the problem continues.",
+      { cause: error },
     );
   }
 };
